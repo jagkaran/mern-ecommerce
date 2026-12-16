@@ -6,12 +6,20 @@ import { configureStore } from "@reduxjs/toolkit";
 import ProductCard from "../components/Product/ProductCard";
 import { wishlistReducer } from "../reducers/wishlistReducer";
 import { userReducer } from "../reducers/User";
+import { cartReducer } from "../reducers/Cart";
+import { toastReducer } from "../reducers/toastReducer";
+import { MiniCartProvider } from "../utils/miniCartContext";
 
+// ProductCard reads useMiniCart (drawer open on add-to-cart), useToast
+// (dispatch → toast slice) and s.cart.cartItems (qty merge), so the harness
+// must supply the same slices plus the MiniCartProvider the app mounts.
 function renderWithProviders(ui) {
   const store = configureStore({
     reducer: {
+      cart: cartReducer,
       wishlist: wishlistReducer,
       user: userReducer,
+      toast: toastReducer,
     },
     preloadedState: {
       wishlist: { items: [], ids: [], loading: false, error: null },
@@ -20,7 +28,9 @@ function renderWithProviders(ui) {
   });
   return render(
     <Provider store={store}>
-      <MemoryRouter>{ui}</MemoryRouter>
+      <MemoryRouter>
+        <MiniCartProvider>{ui}</MiniCartProvider>
+      </MemoryRouter>
     </Provider>
   );
 }
