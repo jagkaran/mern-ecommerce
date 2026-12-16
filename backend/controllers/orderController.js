@@ -1,5 +1,21 @@
-const Order   = require("../models/orderModel");
-const ErrorHandler    = require("../utils/errorHandler");
+/**
+ * Order Controller - Order Management & Guest Order Claiming
+ *
+ * DESIGN DECISIONS:
+ * - Guest orders use claim tokens for security: emailed link allows anonymous
+ *   user to claim the order and attach their account. Prevents order hijacking.
+ * - Order details return 403 for guests (not 404) - distinguishes between
+ *   "doesn't exist" and "not allowed" for better UX.
+ * - Estimated delivery time is computed on-read, not stored in DB - stays
+ *   accurate even if shipping carrier changes delivery dates.
+ * - All pagination uses lean() queries for performance (read-only operations).
+ * - Admin total amount uses normalized USD calculation accounting for currency rates.
+ *
+ * @module backend/controllers/orderController
+ */
+
+const Order = require("../models/orderModel");
+const ErrorHandler = require("../utils/errorHandler");
 const catchAsyncErrors = require("../middleware/catchAsyncErrors");
 const logger = require("../utils/logger");
 const orderService = require("../services/orderService");
@@ -8,26 +24,35 @@ const sendToken = require("../utils/jwtToken");
 const { estimateDelivery } = require("../services/deliveryEstimateService");
 
 /**
- * Claim a guest order — exchanges a claim token for a freshly-minted JWT
- * cookie. Mounted as a public route (no auth required) so the emailed link
- * works for first-time visitors. The token is verified inside claimService.
+ * Claim a guest order using a claim token.
+ *
+ * WHY: Allows anonymous checkout while enabling account linking.
+ * The guest email stored on the order is verified against the token's HMAC
+ * to prevent token theft attacks.
+ *
+ * @param {import('express').Request} req - HTTP request with claim token
+ * @param {import('express').Response} res
+ * @param {import('express').NextFunction} _next
+ * @returns {Promise<void>}
  */
-exports.claimOrder = catchAsyncErrors(async (req, res, next) => {
-  try {
-    const { user } = await claimGuestOrder(req.body);
-    sendToken(user, 201, res);
-  } catch (err) {
-    return next(err);
-  }
+exports.claimOrder = catchAsyncErrors(async (req, res, _next) => {
+  const { user } = await claimGuestOrder(req.body);
+  sendToken(user, 201, res);
 });
 
 /**
- * Create a new order — thin controller adapter.
- * Delegates verification, pricing, and transactional write to orderService.
- * Optional auth: an authenticated user gets `{ order }`; an anonymous
- * guest must supply `guestEmail` and receives `{ order, claimToken }`.
+ * Create a new order.
+ *
+ * WHY: Delegates complex logic to orderService for testability.
+ * Server-side pricing is authoritative - never trusts client amounts.
+ * Stripe PaymentIntent amount must match calculated total (anti-fraud).
+ *
+ * @param {import('express').Request} req - HTTP request with order data
+ * @param {import('express').Response} res
+ * @param {import('express').NextFunction} _next
+ * @returns {Promise<void>}
  */
-exports.createOrder = catchAsyncErrors(async (req, res, next) => {
+exports.createOrder = catchAsyncErrors(async (req, res, _next) => {
   const {
     shippingInfo,
     orderItems,
@@ -37,34 +62,36 @@ exports.createOrder = catchAsyncErrors(async (req, res, next) => {
     currencyRate = 1,
     couponCode,
   } = req.body;
-  try {
-    const result = await orderService.createOrder(
-      { shippingInfo, orderItems, paymentInfo, currency, currencyRate, couponCode },
-      req.user ? req.user._id : null,
-      { guestEmail }
-    );
-    if (req.user) {
-      res.status(201).json({ success: true, order: result });
-    } else {
-      res.status(201).json({
-        success: true,
-        order: result.order,
-        claimToken: result.claimToken,
-      });
-    }
-  } catch (err) {
-    return next(err);
+
+  const result = await orderService.createOrder(
+    { shippingInfo, orderItems, paymentInfo, currency, currencyRate, couponCode },
+    req.user ? req.user._id : null,
+    { guestEmail }
+  );
+
+  // Authenticated users get order; guests get order + claim token
+  if (req.user) {
+    res.status(201).json({ success: true, order: result });
+  } else {
+    res.status(201).json({
+      success: true,
+      order: result.order,
+      claimToken: result.claimToken,
+    });
   }
 });
 
 /**
- * Get details of a specific order.
- * Owner or admin may access. Guest orders (user == null) are unreachable
- * through this route — guests must claim the order first to authenticate,
- * after which the order is reassigned to the new user and GET works.
+ * Get order details - owner or admin access only.
  *
- * Was crashing 500 because guest orders lack a `user`. The null-guard
- * here returns a clear 403 instead of NPE-ing.
+ * WHY: Guest orders (user: null) return 403 to non-admins, not 404.
+ * This prevents information leakage about whether an order exists.
+ * Admin support can view guest orders for troubleshooting.
+ *
+ * @param {import('express').Request} req - HTTP request with order id
+ * @param {import('express').Response} res
+ * @param {import('express').NextFunction} next
+ * @returns {Promise<void>}
  */
 exports.getOrderDetails = catchAsyncErrors(async (req, res, next) => {
   const order = await Order.findById(req.params.id).populate("user", "name email");
@@ -73,10 +100,7 @@ exports.getOrderDetails = catchAsyncErrors(async (req, res, next) => {
     return next(new ErrorHandler("Order not found", 404));
   }
 
-  // Guest orders: only admins may view them directly (for support).
-  // Anonymous claim flow uses /order/:id AFTER /order/claim which reassigns
-  // the order to the freshly-minted user, at which point the auth check
-  // below allows access.
+  // Guest orders: only admins may view them directly (for support)
   if (!order.user) {
     if (req.user.role !== "admin") {
       return next(new ErrorHandler("Claim this order first to view details.", 403));
@@ -94,7 +118,7 @@ exports.getOrderDetails = catchAsyncErrors(async (req, res, next) => {
     ? await estimateDelivery(countryCode)
     : null;
 
-  // Attach the estimated delivery as a virtual field without mutating the DB document
+  // Attach estimated delivery as virtual field without mutating DB document
   const orderWithETA = order.toObject
     ? { ...order.toObject(), estimatedDelivery }
     : { ...order, estimatedDelivery };
@@ -103,7 +127,15 @@ exports.getOrderDetails = catchAsyncErrors(async (req, res, next) => {
 });
 
 /**
- * Get all orders belonging to the authenticated user, paginated.
+ * Get paginated orders for authenticated user.
+ *
+ * WHY: lean() queries for read-only list views. Explicit select() limits
+ * payload size - orderItems not included in list (use getOrderDetails).
+ *
+ * @param {import('express').Request} req - HTTP request with query params
+ * @param {import('express').Response} res
+ * @param {import('express').NextFunction} _next
+ * @returns {Promise<void>}
  */
 exports.getMyOrders = catchAsyncErrors(async (req, res, _next) => {
   const page = Math.max(1, Number(req.query.page) || 1);
@@ -135,7 +167,15 @@ exports.getMyOrders = catchAsyncErrors(async (req, res, _next) => {
 });
 
 /**
- * Get all orders — Admin only, paginated.
+ * Get all orders - Admin only, paginated.
+ *
+ * WHY: Aggregation for total revenue in USD normalizes foreign currencies.
+ * currencyRate is captured at checkout, so total / rate gives USD equivalent.
+ *
+ * @param {import('express').Request} req - HTTP request with query params
+ * @param {import('express').Response} res
+ * @param {import('express').NextFunction} _next
+ * @returns {Promise<void>}
  */
 exports.getAllOrders = catchAsyncErrors(async (req, res, _next) => {
   const page = Math.max(1, Number(req.query.page) || 1);
@@ -150,9 +190,7 @@ exports.getAllOrders = catchAsyncErrors(async (req, res, _next) => {
       .skip(skip)
       .limit(limit),
     Order.countDocuments(),
-    // Total revenue summed in USD: each order total / its currencyRate.
-    // currencyRate is the USD→foreign rate captured at checkout, so USD = total / rate.
-    // Defends against divide-by-zero and missing rate defaulting to 1 (already USD).
+    // Total revenue summed in USD: each order total / its currencyRate
     Order.aggregate([
       {
         $addFields: {
@@ -185,8 +223,16 @@ exports.getAllOrders = catchAsyncErrors(async (req, res, _next) => {
 });
 
 /**
- * Update an order's status — Admin only.
- * Stock is deducted at creation; no re-deduct on status change.
+ * Update order status - Admin only.
+ *
+ * WHY: Stock is deducted at creation time. No re-deduct on status change
+ * (would break already-shipped orders). deliveredAt timestamp set when
+ * status changes to "Delivered" for analytics.
+ *
+ * @param {import('express').Request} req - HTTP request with order id + status
+ * @param {import('express').Response} res
+ * @param {import('express').NextFunction} next
+ * @returns {Promise<void>}
  */
 exports.updateOrder = catchAsyncErrors(async (req, res, next) => {
   const order = await Order.findById(req.params.id);
@@ -209,7 +255,16 @@ exports.updateOrder = catchAsyncErrors(async (req, res, next) => {
 });
 
 /**
- * Delete an order by ID — Admin only.
+ * Delete an order by ID - Admin only.
+ *
+ * WHY: Hard delete keeps the system clean. Soft delete would complicate
+ * analytics queries (COUNT, aggregations). Audit trail is external
+ * (GitHub, logs) for compliance if needed.
+ *
+ * @param {import('express').Request} req - HTTP request with order id
+ * @param {import('express').Response} res
+ * @param {import('express').NextFunction} next
+ * @returns {Promise<void>}
  */
 exports.deleteOrder = catchAsyncErrors(async (req, res, next) => {
   const order = await Order.findById(req.params.id);

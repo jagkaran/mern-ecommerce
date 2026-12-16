@@ -1,7 +1,42 @@
 const cloudinary = require("cloudinary").v2;
 const logger = require("../utils/logger");
+const { fileTypeFromBuffer } = require("file-type");
+
+// Allowed MIME types for product images
+const ALLOWED_IMAGE_TYPES = new Set([
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/webp',
+  'image/avif',
+  'image/tiff',
+  'image/gif'
+]);
+
+// Maximum image file size (10MB)
+const MAX_FILE_SIZE = 10 * 1024 * 1024;
 
 class StorageService {
+  /**
+   * Validate image buffer for type and size.
+   * Throws ErrorHandler on rejection.
+   * @param {Buffer} buffer - Image file buffer
+   * @returns {Promise<string>} MIME type
+   */
+  async _validateImage(buffer) {
+    if (!Buffer.isBuffer(buffer)) {
+      throw new Error(`Invalid image: not a buffer`);
+    }
+    if (buffer.length > MAX_FILE_SIZE) {
+      throw new Error(`Image too large: max ${MAX_FILE_SIZE / 1024 / 1024}MB allowed`);
+    }
+    const type = await fileTypeFromBuffer(buffer);
+    if (!type || !ALLOWED_IMAGE_TYPES.has(type.mime)) {
+      throw new Error(`Invalid image type: only ${Array.from(ALLOWED_IMAGE_TYPES).join(', ')} allowed`);
+    }
+    return type.mime;
+  }
+
   async uploadImage(dataUri, folder, options = {}) {
     try {
       const result = await cloudinary.uploader.upload(dataUri, {

@@ -6,110 +6,123 @@ const ErrorHandler = require("../utils/errorHandler");
 const logger = require("../utils/logger");
 const { withTransaction } = require("../utils/transaction");
 const { computeOrderPricing } = require("../utils/pricing");
+// const { isValidObjectId } = require("../utils/validators"); // reserved for future validation
 const couponService = require("./couponService");
 const paymentService = require("./paymentService");
 const emailService = require("./emailService");
 const { mintClaimToken } = require("./claimService");
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Section 1: Cart Validation
+// ─────────────────────────────────────────────────────────────────────────────
+
 /**
- * Create an order with full verification:
- * 1. Prefetch products once — used for both eligibility + pricing.
- * 2. Resolve optional coupon (server-side via the engine, never trust client totals).
- * 3. Compute server-side pricing with the engine-backed coupon.
- * 4. Verify Stripe PaymentIntent (exists, succeeded, amount matches, not reused).
- * 5. Persist order + deduct stock + redeem coupon in a single transaction.
- *
- * @param {{ shippingInfo: object, orderItems: array, paymentInfo: object, currency?: string, currencyRate?: number, couponCode?: string }} data
- * @param {import('mongoose').Types.ObjectId} userId
- * @returns {Promise<import('../models/orderModel')>}
+ * Validate and enrich cart items with product data.
+ * Returns validated items and computed aggregates.
  */
-async function createOrder(
-  { shippingInfo, orderItems, paymentInfo, currency = "USD", currencyRate = 1, couponCode },
-  userId,
-  opts = {}
-) {
-  const guestEmail = opts.guestEmail ? String(opts.guestEmail).toLowerCase().trim() : null;
-  if (!userId && !guestEmail) {
-    throw new ErrorHandler("Email is required for guest checkout", 400);
-  }
-
-  if (!Array.isArray(orderItems) || orderItems.length === 0) {
-    throw new ErrorHandler("At least one order item is required", 400);
-  }
-
-  // ─── 1. Prefetch products once for everything that follows ───────────
+async function validateCartItems(orderItems) {
   const productIds = [...new Set(orderItems.map((i) => String(i.product)))];
   const products = await Product.find({ _id: { $in: productIds } })
     .select("name price stock category")
     .lean();
+
   const productMap = new Map(products.map((p) => [p._id.toString(), p]));
   const validatedItems = [];
   let subtotal = 0;
   let itemCount = 0;
   const categories = new Set();
   const productIdsInCart = new Set();
+
   for (const item of orderItems) {
-    const product = productMap.get(String(item.product));
+    const productId = String(item.product);
+    const product = productMap.get(productId);
+
     if (!product) {
       throw new ErrorHandler(`Product not found: ${item.product}`, 404);
     }
+
     const quantity = Number(item.quantity);
     if (!Number.isInteger(quantity) || quantity < 1) {
       throw new ErrorHandler(`Invalid quantity for product: ${product.name}`, 400);
     }
+
     if (product.stock < quantity) {
       throw new ErrorHandler(`Insufficient stock for product: ${product.name}`, 400);
     }
+
     validatedItems.push({ product, quantity });
     subtotal += product.price * quantity;
     itemCount += quantity;
     if (product.category) categories.add(product.category);
-    productIdsInCart.add(product._id.toString());
+    productIdsInCart.add(productId);
   }
 
-  // ─── 2. Resolve optional coupon via the engine ──────────────────────
-  // eligibility depends on subtotal/itemCount/categories + user first-order
-  // state. The engine returns a usable coupon or throws a clear reason.
-  let coupon = null;
-  if (couponCode) {
-    let isFirstOrder = true;
-    if (userId) {
-      const priorOrderCount = await Order.countDocuments({
-        user: userId,
-        paidAt: { $exists: true },
-      });
-      isFirstOrder = priorOrderCount === 0;
-    }
-    const verdict = await couponService.evaluateForCart(couponCode, {
-      subtotal,
-      itemCount,
-      categories: [...categories],
-      productIds: [...productIdsInCart],
-      user: userId || null,
-      isFirstOrder,
+  return {
+    validatedItems,
+    subtotal,
+    itemCount,
+    categories: [...categories],
+    productIdsInCart: [...productIdsInCart],
+  };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Section 2: Coupon Processing
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Evaluate and resolve coupon eligibility.
+ */
+async function processCoupon(couponCode, userId, cartContext) {
+  if (!couponCode) return null;
+
+  let isFirstOrder = true;
+  if (userId) {
+    const priorOrderCount = await Order.countDocuments({
+      user: userId,
+      paidAt: { $exists: true },
     });
-    if (!verdict.valid) {
-      throw new ErrorHandler(verdict.reason || "Coupon not valid", 400);
-    }
-    coupon = verdict.coupon;
+    isFirstOrder = priorOrderCount === 0;
   }
 
-  // ─── 3. Pricing — engine delegates the actual math to couponEngine ───
-  const pricing = await computeOrderPricing(orderItems, coupon, validatedItems);
-  const { itemPrice, taxPrice, shippingPrice, discount, totalPrice } = pricing;
+  const verdict = await couponService.evaluateForCart(couponCode, {
+    subtotal: cartContext.subtotal,
+    itemCount: cartContext.itemCount,
+    categories: cartContext.categories,
+    productIds: cartContext.productIdsInCart,
+    user: userId || null,
+    isFirstOrder,
+  });
 
-  // ─── 4. Stripe verification ──────────────────────────────────────────
+  if (!verdict.valid) {
+    throw new ErrorHandler(verdict.reason || "Coupon not valid", 400);
+  }
+
+  return verdict.coupon;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Section 3: Payment Verification
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Verify Stripe PaymentIntent is valid for this order.
+ */
+async function verifyPayment(paymentInfo, totalPrice) {
+  // Check for duplicate use
   const existing = await Order.findOne({ "paymentInfo.id": paymentInfo.id });
   if (existing) {
     throw new ErrorHandler("PaymentIntent already used for another order", 409);
   }
 
+  // Retrieve and verify intent
   let intent;
   try {
     intent = await paymentService.retrievePaymentIntent(paymentInfo.id);
   } catch (_e) {
     throw new ErrorHandler("Invalid PaymentIntent ID", 402);
   }
+
   if (intent.status !== "succeeded") {
     throw new ErrorHandler("Payment not completed", 402);
   }
@@ -119,20 +132,41 @@ async function createOrder(
     throw new ErrorHandler("Payment amount mismatch", 400);
   }
 
-  // ─── 5. Transactional order creation + stock deduction + redemption ──
-  const result = await withTransaction(async (session) => {
+  return true;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Section 4: Order Persistence
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Persist order with stock deduction in a transaction.
+ */
+async function persistOrder({
+  shippingInfo,
+  orderItems,
+  paymentInfo,
+  pricing,
+  coupon,
+  currency,
+  currencyRate,
+  userId,
+  guestEmail,
+}) {
+  return withTransaction(async (session) => {
+    // Create order document
     const newOrder = await Order.create(
       [
         {
           shippingInfo,
           orderItems,
           paymentInfo,
-          itemPrice,
-          taxPrice,
-          shippingPrice,
-          discount,
+          itemPrice: pricing.itemPrice,
+          taxPrice: pricing.taxPrice,
+          shippingPrice: pricing.shippingPrice,
+          discount: pricing.discount,
           coupon: pricing.coupon || undefined,
-          totalPrice,
+          totalPrice: pricing.totalPrice,
           currency,
           currencyRate,
           paidAt: Date.now(),
@@ -142,6 +176,7 @@ async function createOrder(
       { session }
     );
 
+    // Deduct stock
     for (const item of orderItems) {
       await Product.findByIdAndUpdate(
         item.product,
@@ -150,35 +185,126 @@ async function createOrder(
       );
     }
 
-    // Atomic coupon redemption — throws ErrorHandler(409) on the sold-out
-    // race, which rolls back the order + stock deductions above.
+    // Redeem coupon if used
     if (coupon) {
       await couponService.redeemInTransaction({
         code: coupon.code,
         userId: userId || null,
         email: guestEmail || null,
         orderId: newOrder[0]._id,
-        discountAmount: discount,
+        discountAmount: pricing.discount,
         session,
       });
     }
 
     const orderDoc = newOrder[0];
 
+    // Guest path: attach claim token
     if (!userId) {
-      // Guest path — mint the claim token now that _id is known, store its
-      // SHA-256 hash on the order, return the raw token ONCE.
       const claimToken = mintClaimToken(orderDoc._id.toString(), guestEmail);
       orderDoc.guestEmail = guestEmail;
-      orderDoc.claimTokenHash = crypto.createHash("sha256").update(claimToken).digest("hex");
+      orderDoc.claimTokenHash = crypto.createHash("sha256")
+        .update(claimToken)
+        .digest("hex");
       await orderDoc.save({ session });
       return { order: orderDoc, claimToken };
     }
 
     return orderDoc;
   });
+}
 
-  // ─── 6. Refresh the coupon cache so /validate reflects usedCount ─────
+// ─────────────────────────────────────────────────────────────────────────────
+// Section 5: Notifications
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Send order confirmation email (best-effort).
+ */
+async function sendOrderConfirmation(userId, guestEmail, order, coupon) {
+  if (userId) {
+    try {
+      const userDoc = await User.findById(userId).select("name email").lean();
+      if (userDoc?.email) {
+        await emailService.sendOrderConfirmation(userDoc.email, order, userDoc.name);
+      }
+      logger.info(`Order created: ${order._id} by user ${userId}` +
+        (coupon ? ` (coupon ${coupon.code})` : ""));
+    } catch (e) {
+      logger.warn(`Order confirmation lookup failed for ${userId}: ${e.message}`);
+    }
+  } else if (guestEmail) {
+    await emailService.sendOrderConfirmation(guestEmail, order);
+    logger.info(`Order created: ${order._id} for guest ${guestEmail}` +
+      (coupon ? ` (coupon ${coupon.code})` : ""));
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Main Entry Point
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Create an order with full verification:
+ * 1. Prefetch and validate products
+ * 2. Resolve optional coupon
+ * 3. Compute server-side pricing
+ * 4. Verify Stripe PaymentIntent
+ * 5. Persist order + deduct stock + redeem coupon in transaction
+ * 6. Refresh coupon cache
+ * 7. Send order confirmation email
+ *
+ * @param {object} data - Order data
+ * @param {import('mongoose').Types.ObjectId} userId
+ * @returns {Promise<object>}
+ */
+async function createOrder(
+  { shippingInfo, orderItems, paymentInfo, currency = "USD", currencyRate = 1, couponCode },
+  userId,
+  opts = {}
+) {
+  const guestEmail = opts.guestEmail
+    ? sanitizeEmail(opts.guestEmail)
+    : null;
+
+  if (!userId && !guestEmail) {
+    throw new ErrorHandler("Email is required for guest checkout", 400);
+  }
+
+  if (!Array.isArray(orderItems) || orderItems.length === 0) {
+    throw new ErrorHandler("At least one order item is required", 400);
+  }
+
+  // 1. Validate cart
+  const cart = await validateCartItems(orderItems);
+
+  // 2. Process coupon
+  const coupon = await processCoupon(couponCode, userId, cart);
+
+  // 3. Compute pricing
+  const pricing = await computeOrderPricing(
+    orderItems,
+    coupon,
+    cart.validatedItems
+  );
+
+  // 4. Verify payment
+  await verifyPayment(paymentInfo, pricing.totalPrice);
+
+  // 5. Persist order
+  const result = await persistOrder({
+    shippingInfo,
+    orderItems,
+    paymentInfo,
+    pricing,
+    coupon,
+    currency,
+    currencyRate,
+    userId,
+    guestEmail,
+  });
+
+  // 6. Refresh coupon cache (best-effort)
   if (coupon) {
     try {
       await couponService.refreshCache();
@@ -187,32 +313,18 @@ async function createOrder(
     }
   }
 
-  // ─── 7. Send order confirmation email (best-effort, never blocks) ────
-  // emailService catches its own errors and logs them so a Gmail hiccup
-  // can never roll back or fail an already-paid order.
-  if (userId) {
-    try {
-      const userDoc = await User.findById(userId).select("name email").lean();
-      if (userDoc && userDoc.email) {
-        await emailService.sendOrderConfirmation(userDoc.email, result, userDoc.name);
-      }
-    } catch (e) {
-      logger.warn(`Order confirmation lookup failed for ${userId}: ${e.message}`);
-    }
-    logger.info(
-      `Order created: ${result._id} by user ${userId}` + (coupon ? ` (coupon ${coupon.code})` : "")
-    );
-    return result;
-  }
-  // Guest: send to the email they supplied at checkout.
-  if (guestEmail) {
-    await emailService.sendOrderConfirmation(guestEmail, result.order);
-  }
-  logger.info(
-    `Order created: ${result.order._id} for guest ${guestEmail}` +
-      (coupon ? ` (coupon ${coupon.code})` : "")
-  );
+  // 7. Send confirmation
+  await sendOrderConfirmation(userId, guestEmail, result, coupon);
+
   return result;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Helpers
+// ─────────────────────────────────────────────────────────────────────────────
+
+function sanitizeEmail(email) {
+  return String(email).toLowerCase().trim();
 }
 
 module.exports = { createOrder };

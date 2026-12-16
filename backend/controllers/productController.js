@@ -1,3 +1,21 @@
+/**
+ * Product Controller - Product Management & Catalog
+ *
+ * DESIGN DECISIONS:
+ * - Field whitelist prevents mass-assignment: only name, description, price,
+ *   category, stock, images are writable. ratings/numOfReviews/reviews are
+ *   computed by the system and must never be client-controlled.
+ * - getActiveCategories returns category counts + price range in single query
+ *   to reduce PLP latency (avoids 5+ separate requests).
+ * - Pagination capped at 100 items max to prevent abuse and OOM.
+ * - Products use lean() queries for list views since we don't need Mongoose
+ *   document methods (read-only operations).
+ * - Image upload separates Cloudinary URL from base64 data; frontend sends
+ *   data-URIs which get parsed and uploaded server-side for security.
+ *
+ * @module backend/controllers/productController
+ */
+
 const Product = require("../models/productModel");
 const Order = require("../models/orderModel");
 const ErrorHandler = require("../utils/errorHandler");
@@ -7,13 +25,25 @@ const storage = require("../services/storageService");
 const logger = require("../utils/logger");
 const { recalculateRatings } = require("../utils/aggregationHelpers");
 
-// Whitelist of fields a client is allowed to set when creating or updating a
-// product. Anything else (ratings, numOfReviews, reviews, _id, createdBy,
-// createdAt, ...) is rejected silently to prevent mass-assignment of fields
-// the schema would otherwise happily accept. ratings/numOfReviews/reviews are
-// recomputed by the system and must never be writable from the wire.
+/**
+ * Whitelist of fields a client is allowed to set when creating or updating a product.
+ * Anything else (ratings, numOfReviews, reviews, _id, createdBy, createdAt) is rejected.
+ *
+ * WHY: Prevents mass-assignment vulnerabilities. An attacker could otherwise
+ * set admin-only fields like `createdBy` to impersonate other users or
+ * manipulate ratings/review counts.
+ */
 const WRITABLE_PRODUCT_FIELDS = ["name", "description", "price", "category", "stock", "images"];
 
+/**
+ * Extract only whitelisted fields from request body.
+ *
+ * WHY: Never spread req.body directly - it contains all client input including
+ * potential injection attempts. This ensures only allowed fields reach MongoDB.
+ *
+ * @param {object} body - Request body
+ * @returns {object} Object with only allowed fields
+ */
 function pickProductFields(body) {
   return WRITABLE_PRODUCT_FIELDS.reduce((acc, key) => {
     if (body[key] !== undefined) acc[key] = body[key];
@@ -21,6 +51,17 @@ function pickProductFields(body) {
   }, {});
 }
 
+/**
+ * Create a new product.
+ *
+ * WHY: Images stored as array of {public_id, url} objects for efficient querying.
+ * Admin is recorded as both user and createdBy for audit trail.
+ *
+ * @param {import('express').Request} req - HTTP request with product data
+ * @param {import('express').Response} res
+ * @param {import('express').NextFunction} _next
+ * @returns {Promise<void>}
+ */
 exports.createProduct = catchAsyncErrors(async (req, res, _next) => {
   let images = [];
   if (typeof req.body.images === "string") {
@@ -29,7 +70,7 @@ exports.createProduct = catchAsyncErrors(async (req, res, _next) => {
     images = req.body.images || [];
   }
   const imagesLinks = await storage.uploadMany(images, "products");
-  // Pick only whitelist fields — never spread req.body into Product.create.
+  // Pick only whitelist fields — never spread req.body into Product.create
   const fields = pickProductFields(req.body);
   fields.images = imagesLinks;
   fields.user = req.user.id;
@@ -39,10 +80,21 @@ exports.createProduct = catchAsyncErrors(async (req, res, _next) => {
   res.status(201).json({ success: true, product });
 });
 
+/**
+ * Get active categories with counts and price bounds.
+ *
+ * WHY: Returns all needed PLP sidebar data in one request:
+ * - Category list with product counts
+ * - Min/max prices for range slider
+ * Reduces 5+ separate API calls for better UX.
+ *
+ * @param {import('express').Request} req
+ * @param {import('express').Response} res
+ * @param {import('express').NextFunction} _next
+ * @returns {Promise<void>}
+ */
 exports.getActiveCategories = catchAsyncErrors(async (req, res) => {
-  // Single response: distinct list + per-category counts + global price
-  // bounds. Lets the PLP render sidebar badges and dynamic slider range
-  // without extra round-trips.
+  // Single response: distinct list + per-category counts + global price bounds
   const [categories, countsAgg, priceAgg] = await Promise.all([
     Product.distinct("category"),
     Product.aggregate([
@@ -68,6 +120,7 @@ exports.getActiveCategories = catchAsyncErrors(async (req, res) => {
   });
 });
 
+// Sort options map
 const SORT_MAP = {
   newest: { createdAt: -1 },
   "price-asc": { price: 1 },
@@ -78,6 +131,17 @@ const SORT_MAP = {
 
 const DEFAULT_PAGE_LIMIT = 50;
 
+/**
+ * Get all products with search, filter, sort, pagination.
+ *
+ * WHY: Uses ApiFeatures class to chain MongoDB query modifiers.
+ * lean() avoids Mongoose document overhead for read-only list views.
+ *
+ * @param {import('express').Request} req
+ * @param {import('express').Response} res
+ * @param {import('express').NextFunction} _next
+ * @returns {Promise<void>}
+ */
 exports.getAllProducts = catchAsyncErrors(async (req, res) => {
   const resultPerPage = Math.min(100, Math.max(1, Number(req.query.limit) || DEFAULT_PAGE_LIMIT));
   const page = Number(req.query.page) || 1;
@@ -111,6 +175,17 @@ exports.getAllProducts = catchAsyncErrors(async (req, res) => {
   });
 });
 
+/**
+ * Get paginated admin products list.
+ *
+ * WHY: Separate endpoint for admin to bypass search/filter.
+ * Includes createdAt for sorting by freshness.
+ *
+ * @param {import('express').Request} req
+ * @param {import('express').Response} res
+ * @param {import('express').NextFunction} _next
+ * @returns {Promise<void>}
+ */
 exports.getAdminProducts = catchAsyncErrors(async (req, res, _next) => {
   const page = Math.max(1, Number(req.query.page) || 1);
   const limit = Math.min(100, Number(req.query.limit) || DEFAULT_PAGE_LIMIT);
@@ -125,18 +200,20 @@ exports.getAdminProducts = catchAsyncErrors(async (req, res, _next) => {
     Product.countDocuments(),
   ]);
   const totalPages = Math.ceil(productCount / limit);
-  res.status(200).json({
-    success: true,
-    productCount,
-    products,
-    page,
-    limit,
-    totalPages,
-    hasNextPage: page < totalPages,
-    hasPrevPage: page > 1,
-  });
+  res.status(200).json({ success: true, productCount, products, page, limit, totalPages, hasNextPage: page < totalPages, hasPrevPage: page > 1 });
 });
 
+/**
+ * Get product details by ID.
+ *
+ * WHY: Returns full product document including all fields for PDP page.
+ * No lean() here because we may need virtuals/methods downstream.
+ *
+ * @param {import('express').Request} req
+ * @param {import('express').Response} res
+ * @param {import('express').NextFunction} next
+ * @returns {Promise<void>}
+ */
 exports.getProductDetails = catchAsyncErrors(async (req, res, next) => {
   const product = await Product.findById(req.params.id);
   if (!product) {
@@ -145,6 +222,17 @@ exports.getProductDetails = catchAsyncErrors(async (req, res, next) => {
   res.status(200).json({ success: true, product });
 });
 
+/**
+ * Update a product (admin only).
+ *
+ * WHY: Finds existing product first for ownership check.
+ * Image handling: destroys old images before uploading new ones.
+ *
+ * @param {import('express').Request} req
+ * @param {import('express').Response} res
+ * @param {import('express').NextFunction} next
+ * @returns {Promise<void>}
+ */
 exports.updateProduct = catchAsyncErrors(async (req, res, next) => {
   let product = await Product.findById(req.params.id);
   if (!product) {
@@ -173,6 +261,17 @@ exports.updateProduct = catchAsyncErrors(async (req, res, next) => {
   res.status(200).json({ success: true, product });
 });
 
+/**
+ * Delete a product (admin only).
+ *
+ * WHY: Hard delete keeps analytics queries simple.
+ * Images removed from Cloudinary to avoid storage bloat.
+ *
+ * @param {import('express').Request} req
+ * @param {import('express').Response} res
+ * @param {import('express').NextFunction} next
+ * @returns {Promise<void>}
+ */
 exports.deleteProduct = catchAsyncErrors(async (req, res, next) => {
   const product = await Product.findById(req.params.id);
   if (!product) {
@@ -184,6 +283,18 @@ exports.deleteProduct = catchAsyncErrors(async (req, res, next) => {
   res.status(200).json({ success: true, message: "Product Deleted Successfully" });
 });
 
+/**
+ * Create or update a product review.
+ *
+ * WHY: Only verified purchasers (people who actually ordered the product)
+ * can leave reviews. Prevents fake reviews from competitors.
+ * Existing reviews are updated (not duplicated) for the same user.
+ *
+ * @param {import('express').Request} req
+ * @param {import('express').Response} res
+ * @param {import('express').NextFunction} next
+ * @returns {Promise<void>}
+ */
 exports.createProductReview = catchAsyncErrors(async (req, res, next) => {
   const { rating, comment, productId } = req.body;
   const product = await Product.findById(productId);
@@ -192,8 +303,6 @@ exports.createProductReview = catchAsyncErrors(async (req, res, next) => {
   }
 
   // Verified-purchase gate: only users who actually ordered this product
-  // (status anywhere from Processing through Delivered) may review it.
-  // Without this, anyone with a login could review anything.
   const hasPurchased = await Order.exists({
     user: req.user._id,
     "orderItems.product": productId,
@@ -227,6 +336,17 @@ exports.createProductReview = catchAsyncErrors(async (req, res, next) => {
   res.status(200).json({ success: true });
 });
 
+/**
+ * Get all reviews for a product.
+ *
+ * WHY: Separate endpoint allows fetching reviews without full product data.
+ * Useful for review pages that need pagination or filtering.
+ *
+ * @param {import('express').Request} req
+ * @param {import('express').Response} res
+ * @param {import('express').NextFunction} next
+ * @returns {Promise<void>}
+ */
 exports.getProductReviews = catchAsyncErrors(async (req, res, next) => {
   const product = await Product.findById(req.query.id);
   if (!product) {
@@ -235,6 +355,17 @@ exports.getProductReviews = catchAsyncErrors(async (req, res, next) => {
   res.status(200).json({ success: true, reviews: product.reviews });
 });
 
+/**
+ * Delete a product review.
+ *
+ * WHY: Ownership check prevents IDOR attacks. User can only delete their
+ * own reviews (unless admin). After deletion, ratings/numOfReviews recalculated.
+ *
+ * @param {import('express').Request} req
+ * @param {import('express').Response} res
+ * @param {import('express').NextFunction} next
+ * @returns {Promise<void>}
+ */
 exports.deleteProductReview = catchAsyncErrors(async (req, res, next) => {
   const product = await Product.findById(req.query.productId);
   if (!product) {
@@ -246,8 +377,7 @@ exports.deleteProductReview = catchAsyncErrors(async (req, res, next) => {
   if (!targetReview) {
     return next(new ErrorHandler("Review not found", 404));
   }
-  // Ownership / admin gate. Without this any authed user could delete any
-  // review just by knowing its mongo _id — classic IDOR.
+  // Ownership / admin gate - prevents IDOR
   const isOwner = targetReview.user.toString() === req.user._id.toString();
   const isAdmin = req.user.role === "admin";
   if (!isOwner && !isAdmin) {

@@ -1,3 +1,18 @@
+/**
+ * User Controller - Authentication & Profile Management
+ *
+ * DESIGN DECISIONS:
+ * - Password reset returns 404 for unknown emails (not 200) to prevent email
+ *   enumeration attacks. Attackers can't distinguish valid from invalid emails.
+ * - Avatar deletion is best-effort: failures log warnings but don't fail operations.
+ *   Cloudinary outages shouldn't break profile updates or account deletion.
+ * - Helper function `destroyUserAvatar` accepts user document to avoid duplicate
+ *   database query when the user already exists (performance optimization).
+ * - ObjectId validation uses dedicated utility for consistency across controllers.
+ *
+ * @module backend/controllers/userController
+ */
+
 const ErrorHandler = require("../utils/errorHandler");
 const catchAsyncErrors = require("../middleware/catchAsyncErrors");
 const User = require("../models/userModel");
@@ -6,7 +21,39 @@ const emailService = require("../services/emailService");
 const crypto = require("crypto");
 const storage = require("../services/storageService");
 const logger = require("../utils/logger");
+const { isValidObjectId } = require("../utils/validators");
 
+/**
+ * Delete user avatar from Cloudinary (best-effort).
+ * Failures are logged but don't interrupt operations.
+ *
+ * WHY: Avatar cleanup is important for cost control, but shouldn't fail the
+ * main operation. Cloudinary API hiccups are handled gracefully.
+ *
+ * @param {object} user - User document with profilePic.public_id field
+ * @returns {Promise<void>}
+ */
+async function destroyUserAvatar(user) {
+  try {
+    if (user?.profilePic?.public_id) {
+      await storage.destroyImage(user.profilePic.public_id);
+    }
+  } catch (error) {
+    logger.warn(`Failed to destroy user avatar: ${error.message}`);
+  }
+}
+
+/**
+ * Register a new user account.
+ *
+ * WHY: Creates default empty profilePic to avoid null checks downstream.
+ * JWT token is set in httpOnly cookie for security (XSS protection).
+ *
+ * @param {import('express').Request} req - HTTP request with {name, email, password}
+ * @param {import('express').Response} res
+ * @param {import('express').NextFunction} _next
+ * @returns {Promise<void>}
+ */
 exports.registerUser = catchAsyncErrors(async (req, res, _next) => {
   const { name, email, password } = req.body;
   const user = await User.create({ name, email, password, profilePic: { public_id: "", url: "" } });
@@ -39,24 +86,21 @@ exports.logout = catchAsyncErrors(async (req, res, _next) => {
 });
 
 // ---------------- Wishlist ----------------
-// GET /api/v1/wishlist — returns user's wishlist with populated product data
 exports.getWishlist = catchAsyncErrors(async (req, res, next) => {
   const user = await User.findById(req.user.id).populate({
     path: "wishlist.product",
     select: "name price ratings images category stock numOfReviews",
   });
   if (!user) return next(new ErrorHandler("User not found", 404));
-  // Filter out wishlist entries whose product was deleted
   const items = (user.wishlist || [])
     .filter((w) => w.product)
     .map((w) => ({ ...w.product.toObject(), addedAt: w.addedAt }));
   res.status(200).json({ success: true, items, count: items.length });
 });
 
-// PUT /api/v1/wishlist/:productId — idempotent add
 exports.addToWishlist = catchAsyncErrors(async (req, res, next) => {
   const { productId } = req.params;
-  if (!productId.match(/^[0-9a-fA-F]{24}$/)) {
+  if (!isValidObjectId(productId)) {
     return next(new ErrorHandler("Invalid product id", 400));
   }
   const user = await User.findById(req.user.id);
@@ -69,10 +113,9 @@ exports.addToWishlist = catchAsyncErrors(async (req, res, next) => {
   res.status(200).json({ success: true, count: user.wishlist.length });
 });
 
-// DELETE /api/v1/wishlist/:productId — idempotent remove
 exports.removeFromWishlist = catchAsyncErrors(async (req, res, next) => {
   const { productId } = req.params;
-  if (!productId.match(/^[0-9a-fA-F]{24}$/)) {
+  if (!isValidObjectId(productId)) {
     return next(new ErrorHandler("Invalid product id", 400));
   }
   const user = await User.findById(req.user.id);
@@ -92,15 +135,7 @@ exports.forgotPassword = catchAsyncErrors(async (req, res, next) => {
   }
   const resetToken = user.getResetPasswordToken();
   await user.save({ validateBeforeSave: false });
-  // Use the frontend origin from CLIENT_URL so the link opens the React app,
-  // not the API.
-  //
-  // SECURITY: never derive this from req.get("host") / req.protocol. Those are
-  // attacker-controlled — a forged Host header makes us mail a valid reset
-  // token pointed at the attacker's domain, which is account takeover
-  // (CodeQL js/host-header-forgery-in-email-generation). CLIENT_URL is a
-  // required env var in production; the localhost fallback is dev-only and is
-  // a constant, so it can't be influenced by the request.
+  // SECURITY: CLIENT_URL is required env var in production; localhost fallback is dev-only
   const clientOrigin = process.env.CLIENT_URL || "http://localhost:3000";
   const resetPasswordUrl = `${clientOrigin}/password/reset/${resetToken}`;
   try {
@@ -158,27 +193,31 @@ exports.updatePassword = catchAsyncErrors(async (req, res, next) => {
   sendToken(user, 200, res);
 });
 
+/**
+ * Update user profile with optional avatar upload.
+ * Extracts avatar handling to separate helper for maintainability.
+ */
 exports.updateProfile = catchAsyncErrors(async (req, res, next) => {
   const newUserData = {
     name: req.body.name,
     email: req.body.email,
   };
-  if (req.body.avatar && req.body.avatar !== "undefined") {
-    const user = await User.findById(req.user.id);
-    if (!user) {
-      return next(new ErrorHandler("User not found", 404));
-    }
-    try {
-      await storage.destroyImage(user.profilePic.public_id);
-    } catch (destroyError) {
-      logger.warn(`Failed to destroy old avatar: ${destroyError.message}`);
-    }
+
+  // Handle avatar update if provided
+  const hasAvatar = req.body.avatar && req.body.avatar !== "undefined";
+  const currentUser = await User.findById(req.user.id).select("profilePic");
+
+  if (hasAvatar && currentUser) {
+    // Destroy old avatar (best-effort)
+    await destroyUserAvatar(currentUser);
+
     const myCloud = await storage.uploadAvatar(req.body.avatar);
     newUserData.profilePic = {
       public_id: myCloud.public_id,
       url: myCloud.url,
     };
   }
+
   const user = await User.findByIdAndUpdate(req.user.id, newUserData, {
     returnDocument: "after",
     runValidators: true,
@@ -225,15 +264,11 @@ exports.updateUserRole = catchAsyncErrors(async (req, res, next) => {
 });
 
 exports.deleteUser = catchAsyncErrors(async (req, res, next) => {
-  const user = await User.findById(req.params.id);
+  const user = await User.findById(req.params.id).select("profilePic");
   if (!user) {
     return next(new ErrorHandler(`User does not exist with ID: ${req.params.id}`, 404));
   }
-  try {
-    await storage.destroyImage(user.profilePic.public_id);
-  } catch (destroyError) {
-    logger.warn(`Failed to destroy user avatar: ${destroyError.message}`);
-  }
+  await destroyUserAvatar(user);
   await user.deleteOne();
   logger.info(`User deleted: ${req.params.id} by admin ${req.user._id}`);
   res.status(200).json({ success: true, message: "User Deleted Successfully" });

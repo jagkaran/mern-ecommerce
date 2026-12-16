@@ -15,13 +15,13 @@ import { useMiniCart } from '../../utils/miniCartContext';
 import { addItemsToCart } from '../../actions/cartAction';
 
 /**
- * ProductCard — Adidas-inspired.
+ * ProductCard — Adidas-inspired design.
+ * Features:
  * - Bleed image (no padding inside media area)
  * - Hover: scale + secondary image cross-fade
  * - Top-left: badge (New, Out of Stock)
- * - Top-right: wishlist heart (real toggle via useWishlist hook)
- * - Bottom: permanent Add-to-Cart button (44px, primary) — visible at
- *   all times for desktop and touch. Stock=0 disables + shows OOS.
+ * - Top-right: wishlist heart (state-based toggle)
+ * - Bottom: persistent Add-to-Cart button
  * - Category overline, 2-line clamp title, tabular price
  */
 function ProductCard({
@@ -45,12 +45,18 @@ function ProductCard({
   const [hover, setHover] = useState(false);
   const [wishAnim, setWishAnim] = useState(false);
   const [added, setAdded] = useState(false);
+
+  // State for wishlist button background (replaces inline style mutation)
+  const [wishBtnBg, setWishBtnBg] = useState(wished ? 'rgba(255,255,255,0.95)' : 'rgba(255,255,255,0.85)');
+
+  // State for add-to-cart button background
+  const [cartBtnBg, setCartBtnBg] = useState('rgba(255,255,255,0.85)');
+
   const dispatch = useDispatch();
   const toast = useToast();
   const { openCart } = useMiniCart();
-  // Read current qty so AddToCart dispatches the NEW total (reducer
-  // replaces, not increments). Without this, repeat clicks overwrite
-  // qty back to 1 and the cart badge stays frozen.
+
+  // Read current qty so AddToCart dispatches the NEW total (reducer replaces, not increments)
   const existing = useSelector((s) =>
     s.cart.cartItems.find((i) => i.product === productId)
   );
@@ -65,13 +71,14 @@ function ProductCard({
     e.preventDefault();
     e.stopPropagation();
     setWishAnim(true);
-    setTimeout(() => setWishAnim(false), 320);
+    setWishBtnBg(wished ? 'rgba(255,255,255,0.95)' : 'rgba(255,255,255,0.95)');
+    setTimeout(() => {
+      setWishAnim(false);
+      setWishBtnBg(wished ? 'rgba(255,255,255,0.95)' : 'rgba(255,255,255,0.85)');
+    }, 320);
     toggle(productId);
   };
 
-  // ponytail: button must beat the wrapping <Link>, so preventDefault +
-  // stopPropagation. Visible at all times — desktop + touch — so OOS
-  // stock surfaces immediately and the user never has to hunt for it.
   const handleAddToCart = (e) => {
     e.preventDefault();
     e.stopPropagation();
@@ -81,7 +88,21 @@ function ProductCard({
     toast.success('Added to cart');
     openCart();
     setAdded(true);
-    setTimeout(() => setAdded(false), 1200);
+    setCartBtnBg('rgba(255,255,255,0.95)');
+    setTimeout(() => {
+      setAdded(false);
+      setCartBtnBg('rgba(255,255,255,0.85)');
+    }, 1200);
+  };
+
+  // Wishlist button hover handlers using state
+  const handleWishMouseEnter = (e) => {
+    if (!wishAnim) setWishBtnBg('#FFF');
+  };
+  const handleWishMouseLeave = (e) => {
+    if (!wishAnim) {
+      setWishBtnBg(wished ? 'rgba(255,255,255,0.95)' : 'rgba(255,255,255,0.85)');
+    }
   };
 
   return (
@@ -207,6 +228,8 @@ function ProductCard({
           <button
             type="button"
             onClick={handleWish}
+            onMouseEnter={handleWishMouseEnter}
+            onMouseLeave={handleWishMouseLeave}
             aria-label={wished ? 'Remove from wishlist' : 'Add to wishlist'}
             aria-pressed={wished}
             style={{
@@ -220,7 +243,7 @@ function ProductCard({
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              background: wished ? 'rgba(255,255,255,0.95)' : 'rgba(255,255,255,0.85)',
+              background: wishBtnBg,
               border: 'none',
               borderRadius: '50%',
               cursor: 'pointer',
@@ -232,12 +255,6 @@ function ProductCard({
               boxShadow: wished ? '0 0 0 1.5px var(--t-primary-600)' : 'none',
               zIndex: 2,
             }}
-            onMouseEnter={(e) => (e.currentTarget.style.background = '#FFF')}
-            onMouseLeave={(e) =>
-              (e.currentTarget.style.background = wished
-                ? 'rgba(255,255,255,0.95)'
-                : 'rgba(255,255,255,0.85)')
-            }
           >
             {wished ? (
               <FavoriteIcon sx={{ fontSize: 18, color: 'var(--t-primary-600)' }} />
@@ -246,8 +263,7 @@ function ProductCard({
             )}
           </button>
 
-          {/* Permanent Add-to-Cart icon — sits left of the wishlist heart,
-              hidden when OOS since the badge already conveys it */}
+          {/* Permanent Add-to-Cart icon — hidden when OOS since badge conveys it */}
           {!oos && (
             <button
               type="button"
@@ -264,13 +280,12 @@ function ProductCard({
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                background: added ? 'rgba(255,255,255,0.95)' : 'rgba(255,255,255,0.85)',
+                background: cartBtnBg,
                 border: 'none',
                 borderRadius: '50%',
                 cursor: 'pointer',
                 color: added ? 'var(--t-semantic-success)' : 'var(--t-neutral-700)',
-                transition:
-                  'background var(--t-motion-duration-fast) var(--t-motion-easing-out)',
+                transition: 'background var(--t-motion-duration-fast) var(--t-motion-easing-out)',
                 backdropFilter: 'blur(4px)',
                 boxShadow: added ? '0 0 0 1.5px var(--t-semantic-success)' : 'none',
                 zIndex: 2,
