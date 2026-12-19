@@ -16,6 +16,26 @@ const compression = require("compression");
 // Per-user rate limiters (applied after isAuthenticatedUser resolves req.user)
 const { userRateLimiter, sensitiveUserLimiter } = require("./middleware/rateLimiter");
 
+// Redis store for distributed rate limiting (optional - falls back to memory)
+let rateLimitStore;
+try {
+  const Redis = require("ioredis");
+  const RedisStore = require("rate-limit-redis");
+  const redisUrl = process.env.REDIS_URL;
+  if (redisUrl) {
+    const client = new Redis(redisUrl, {
+      enableReadyCheck: true,
+      lazyConnect: true,
+      maxRetriesPerRequest: 3,
+      retryStrategy: (times) => Math.min(times * 50, 2000),
+    });
+    client.on("error", (err) => console.warn("[rateLimit] Redis error:", err.message));
+    rateLimitStore = new RedisStore({ sendCommand: (...args) => client.call(...args) });
+  }
+} catch (_err) {
+  // Redis not available - use memory store
+}
+
 // NOTE: dotenv is intentionally NOT loaded here.
 // server.js loads it first (via __dirname) before requiring this module,
 // so all env vars are already in process.env by the time this file runs.
@@ -82,6 +102,7 @@ const authLimiter = rateLimit({
   message: { success: false, message: "Too many requests, please try again later." },
   standardHeaders: true,
   legacyHeaders: false,
+  store: rateLimitStore,
   // Guard: E2E bypass is never active in production, even if the env var
   // is accidentally set (e.g. copied from a CI .env into a live deployment).
   skip: (_req, _res) =>
@@ -101,6 +122,7 @@ const productLimiter = rateLimit({
   message: { success: false, message: "Too many requests, please try again later." },
   standardHeaders: true,
   legacyHeaders: false,
+  store: rateLimitStore,
   skip: (_req, _res) =>
     process.env.NODE_ENV?.toLowerCase() !== "production" &&
     !!process.env.E2E_BYPASS_LIMITS,
@@ -121,6 +143,7 @@ const globalLimiter = rateLimit({
   message: { success: false, message: "Too many requests, please try again later." },
   standardHeaders: true,
   legacyHeaders: false,
+  store: rateLimitStore,
   skip: (req) =>
     (process.env.NODE_ENV?.toLowerCase() !== "production" &&
       !!process.env.E2E_BYPASS_LIMITS) ||

@@ -3,6 +3,39 @@ const rateLimit = require("express-rate-limit");
 const { ipKeyGenerator } = require("express-rate-limit");
 
 /**
+ * Creates a Redis store if REDIS_URL is configured, otherwise returns undefined
+ * (express-rate-limit will use its default in-memory store).
+ * This allows graceful degradation without Redis.
+ *
+ * @returns {import('express-rate-limit').Store | undefined}
+ */
+function getRedisStore() {
+  const redisUrl = process.env.REDIS_URL;
+  if (!redisUrl) return undefined;
+
+  try {
+    const Redis = require("ioredis");
+    const RedisStore = require("rate-limit-redis");
+    const client = new Redis(redisUrl, {
+      enableReadyCheck: true,
+      lazyConnect: true,
+      maxRetriesPerRequest: 3,
+      retryStrategy: (times) => Math.min(times * 50, 2000),
+    });
+    client.on("error", (err) => {
+      // Log but don't crash - fallback to memory
+      console.warn("[rateLimiter] Redis connection error:", err.message);
+    });
+    return new RedisStore({ sendCommand: (...args) => client.call(...args) });
+  } catch (err) {
+    console.warn("[rateLimiter] Redis unavailable, using memory store:", err.message);
+    return undefined;
+  }
+}
+
+const store = getRedisStore();
+
+/**
  * Factory that creates a per-authenticated-user rate limiter.
  * Uses req.user._id as the key when the user is resolved (i.e. after
  * isAuthenticatedUser middleware), falling back to req.ip for unauthenticated
@@ -22,6 +55,7 @@ const createUserLimiter = (limit = 60, windowMin = 15) =>
     message: { success: false, message: "Too many requests. Please slow down." },
     standardHeaders: true,
     legacyHeaders: false,
+    store,
   });
 
 /**
