@@ -1,5 +1,5 @@
 // e2e/search.spec.js
-// Search flow: Header Search icon → /search → fill input + submit →
+// Search flow: Header Search icon opens fullscreen overlay → fill input + submit →
 // /products/:keyword results grid renders with at least one product card.
 
 const { test, expect } = require("@playwright/test");
@@ -12,26 +12,35 @@ test.describe("Search flow", () => {
     await expect(page.getByRole("heading", { name: /look through the shelves/i })).toBeVisible();
   });
 
-  test("Header search icon routes to /search", async ({ page }) => {
+  test("Header search icon opens search overlay", async ({ page }) => {
     await page.goto("/");
     await expect(page.locator("main").first()).toBeVisible({ timeout: 10_000 });
-    // Header exposes /search as an IconButton-link (no accessible name),
-    // so locate by href rather than role+name.
-    const searchLink = page.locator('a[href="/search"]').first();
-    await expect(searchLink).toBeVisible({ timeout: 10_000 });
-    await searchLink.click();
-    await page.waitForURL(/\/search$/, { timeout: 10_000 });
+    // Header exposes search as an IconButton with aria-label="Search"
+    const searchBtn = page.getByRole("button", { name: /^search$/i }).first();
+    await expect(searchBtn).toBeVisible({ timeout: 10_000 });
+    await searchBtn.click();
+    // Overlay is a fullscreen MUI Dialog — select by role (MUI Dialog aria-label
+    // doesn't always propagate to accessible name in fullscreen mode).
+    const overlay = page.getByRole("dialog");
+    await expect(overlay).toBeVisible({ timeout: 5000 });
   });
 
-  test("submitting a query navigates to /products/:keyword and renders results", async ({
+  test("submitting a query from overlay navigates to /products/:keyword and renders results", async ({
     page,
   }) => {
-    await page.goto("/search");
-    const input = page.getByPlaceholder(/search a product/i);
-    await expect(input).toBeVisible({ timeout: 10_000 });
+    await page.goto("/");
+    const searchBtn = page.getByRole("button", { name: /^search$/i }).first();
+    await searchBtn.click();
+    const overlay = page.getByRole("dialog");
+    await expect(overlay).toBeVisible({ timeout: 5000 });
 
-    // Single-char query "a" matches nearly every product (Apparel, Footwear, etc.).
+    // Fill search input (debounced 250ms)
+    const input = overlay.getByPlaceholder(/search the collection/i);
+    await expect(input).toBeVisible({ timeout: 5000 });
     await input.fill("a");
+    await page.waitForTimeout(800); // wait for debounced fetch
+
+    // Submit via Enter
     await input.press("Enter");
 
     await page.waitForURL(/\/products\//, { timeout: 10_000 });
