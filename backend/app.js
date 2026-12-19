@@ -31,9 +31,12 @@ try {
     });
     client.on("error", (err) => console.warn("[rateLimit] Redis error:", err.message));
     rateLimitStore = new RedisStore({ sendCommand: (...args) => client.call(...args) });
+    console.info("[rateLimit] Redis store enabled for distributed rate limiting");
+  } else {
+    console.info("[rateLimit] REDIS_URL not set — using in-memory store (single instance only)");
   }
 } catch (_err) {
-  // Redis not available - use memory store
+  console.warn("[rateLimit] Redis unavailable, falling back to in-memory store");
 }
 
 // NOTE: dotenv is intentionally NOT loaded here.
