@@ -39,4 +39,8 @@ services:
       #   value: "465"
       # - key: SMTP_PASSWORD
       #   sync: false   # sensitive — paste in Render dashboard, not in YAML
+      # Redis for distributed rate limiting (optional - falls back to memory).
+      # Provision a Redis instance on Render and paste the Internal Connection URL.
+      - key: REDIS_URL
+        sync: false
     autoDeploy: true
