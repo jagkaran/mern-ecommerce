@@ -6,12 +6,6 @@
 const { ensureInStock } = require("./adminSeed");
 
 async function pickInStockProductCard(page) {
-  // Ensure backend has stock > 0 for some products before scanning.
-  try {
-    await ensureInStock(5);
-  } catch {
-    /* tolerated */
-  }
   await page.goto("/products");
   const cards = page.locator('a[href*="/product/"]');
   await cards.first().waitFor({ timeout: 20_000 });
@@ -40,11 +34,23 @@ async function seedCartOnce(page) {
   // Bail if disabled (test-side OOS).
   const disabled = await addBtn.isDisabled().catch(() => false);
   if (disabled) throw new Error("seedCartOnce: PDP add-to-cart disabled");
+
+  // Wait for the API call to complete by waiting for the response.
+  // The addItemsToCart thunk fetches /api/v1/product/:id before dispatching.
+  const responsePromise = page.waitForResponse(
+    (resp) => resp.url().includes("/api/v1/product/") && resp.status() === 200
+  );
   await addBtn.click();
+  await responsePromise;
+
+  // Wait for the toast to confirm the item was added to cart (Redux updated).
   await page
     .getByText(/added to cart/i)
     .first()
     .waitFor({ timeout: 10_000 });
+
+  // Give localStorage time to persist.
+  await page.waitForTimeout(500);
 }
 
 module.exports = { pickInStockProductCard, seedCartOnce };

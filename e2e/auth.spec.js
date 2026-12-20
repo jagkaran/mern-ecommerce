@@ -1,11 +1,16 @@
 const { test, expect } = require("@playwright/test");
+const { signOut } = require("./helpers/auth");
 const SignInPage = require("./pages/SignInPage");
 
 // POM proof: every selector in this spec flows through SignInPage. Future
 // specs can copy the same pattern. See docs/TESTING.md.
+//
+// storageState seeds every page with a pre-existing user session, which
+// redirects /signin away — sign out first so the form actually renders.
 
 test.describe("Sign In page", () => {
   test.beforeEach(async ({ page }) => {
+    await signOut(page);
     await new SignInPage(page).goto();
   });
 
@@ -31,6 +36,7 @@ test.describe("Sign In page", () => {
 
 test.describe("Register page", () => {
   test.beforeEach(async ({ page }) => {
+    await signOut(page);
     await new SignInPage(page).gotoSignUp();
   });
 
@@ -63,6 +69,7 @@ test.describe("Register page", () => {
 
 test.describe("Forgot Password page", () => {
   test.beforeEach(async ({ page }) => {
+    await signOut(page);
     await new SignInPage(page).gotoForgotPassword();
   });
 

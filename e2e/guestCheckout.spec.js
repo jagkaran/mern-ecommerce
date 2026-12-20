@@ -1,19 +1,26 @@
 const { test, expect } = require("@playwright/test");
 const { seedCartOnce } = require("./helpers/cartFlow");
 
+// Guest test must run without the authenticated storageState.
+test.use({ storageState: { cookies: [], origins: [] } });
+
 test("guest happy path places order + claim converts to user", async ({ page, request }) => {
   await page.goto("/");
-  // Assume seed has a product and cart is empty — add to cart through API or UI
-  await page.goto("/products");
-  // Product cards expose "Add {name} to cart" via aria-label on the per-card
-  // button. The literal "add to cart" only matches the PDP button; on the
-  // listing we need a regex that accepts the per-card aria-label shape.
-  await page.getByRole("button", { name: /add .* to cart/i }).first().click();
+  // Seed the cart via the real Add to Cart flow so the cart page shows
+  // the "Continue to checkout" CTA. This uses the PDP add-to-cart which
+  // waits for the API response and Redux persistence.
+  await seedCartOnce(page);
   await page.goto("/cart");
-  await page.getByRole("link", { name: /checkout/i }).click();
+  // The cart page uses a PrimaryBtn with component={Link} — renders as <a>, role="link".
+  await page.getByRole("link", { name: /continue to checkout/i }).click();
   await expect(page).toHaveURL(/\/checkout$/);
 
-  await page.getByRole("button", { name: /continue as guest/i }).click();
+  // ContactBlock renders the "Continue as guest" button for non-auth users.
+  // Wait for email field (in Contact section) to be visible, then the button.
+  await page.getByLabel(/email/i).first().waitFor({ state: "visible", timeout: 10_000 });
+  const continueAsGuestBtn = page.getByRole("button", { name: /continue as guest/i });
+  await expect(continueAsGuestBtn).toBeVisible({ timeout: 10_000 });
+  await continueAsGuestBtn.click();
   await page.getByLabel(/email/i).fill(`g_${Date.now()}@example.com`);
   // Advance to Shipping step via the stepper.
   await page.getByRole("listitem", { name: /go to shipping/i }).click();
@@ -24,11 +31,13 @@ test("guest happy path places order + claim converts to user", async ({ page, re
   // that matches the field's actual accessible name.
   await page.getByLabel(/state\s*\/\s*region/i).fill("TS");
   await page.getByLabel(/postal|zip/i).fill("12345");
-  // Country is a MUI Select combobox. Click to open, then click the option.
-  const countryCombobox = page
-    .getByRole("combobox", { name: /united states|canada|united kingdom|india|germany|france/i })
-    .first();
-  await countryCombobox.click();
+  // Country is an MUI Select (role="combobox") — accessible name is the
+  // selected value ("United States"), not the label. Find combobox inside
+  // the Shipping surface (aria-label="Shipping").
+  const shippingSurface = page.locator('[aria-label="Shipping"]').first();
+  const countrySelect = shippingSurface.getByRole("combobox");
+  await expect(countrySelect).toBeVisible({ timeout: 10_000 });
+  await countrySelect.click();
   await page.getByRole("option", { name: /united states/i }).click();
   await page.getByLabel(/phone/i).fill("4155551234");
   // Advance to Payment step via the stepper before filling card.
@@ -40,7 +49,8 @@ test("guest happy path places order + claim converts to user", async ({ page, re
   await stripeFrame.locator('input[placeholder="CVC"]').fill("123");
   await page.getByRole("button", { name: /place order/i }).click();
 
-  await expect(page).toHaveURL(/\/success/);
+  // Payment + order creation can take 15+ seconds (Stripe confirm + /order/new).
+  await expect(page).toHaveURL(/\/success/, { timeout: 30_000 });
   const url = page.url();
   const token = new URL(url).searchParams.get("token");
   expect(token).toMatch(/^[0-9a-f]{64}$/);

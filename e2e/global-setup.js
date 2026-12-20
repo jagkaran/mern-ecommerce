@@ -1,152 +1,61 @@
-// e2e/global-setup.js
-// Playwright globalSetup — exports a single async function.
-// Waits for backend + frontend, then seeds E2E test users.
+const { chromium } = require("@playwright/test");
+const { loginAsUser } = require("./helpers/auth");
+const { seedCartOnce } = require("./helpers/cartFlow");
+const fs = require("fs");
+const path = require("path");
 
-const http = require("http");
+const STORAGE_STATE = path.join(__dirname, ".auth/user.json");
 
-const BACKEND_PORT = parseInt(process.env.BACKEND_PORT || "10000", 10);
-const FRONTEND_PORT = parseInt(process.env.FRONTEND_PORT || "3000", 10);
-const ADMIN_EMAIL = process.env.TEST_ADMIN_EMAIL || "admin@test.com";
-const ADMIN_PASS = process.env.TEST_ADMIN_PASS || "Admin@1234";
-const USER_EMAIL = process.env.TEST_USER_EMAIL || "user@test.com";
-const USER_PASS = process.env.TEST_USER_PASS || "User@1234";
+async function globalSetup(config) {
+  const BASE_URL = config.use?.baseURL || process.env.BASE_URL || "http://localhost:3000";
+  const browser = await chromium.launch();
+  const context = await browser.newContext({ baseURL: BASE_URL });
+  const page = await context.newPage();
 
-function httpRequest(opts, body) {
-  return new Promise((resolve, reject) => {
-    const req = http.request(opts, (res) => {
-      const chunks = [];
-      res.on("data", (c) => chunks.push(c));
-      res.on("end", () => {
-        let data;
-        try {
-          data = JSON.parse(Buffer.concat(chunks).toString());
-        } catch {
-          data = Buffer.concat(chunks).toString();
-        }
-        resolve({ status: res.statusCode, data, cookies: res.headers["set-cookie"] || [] });
-      });
-    });
-    req.on("error", reject);
-    if (body) req.write(typeof body === "string" ? body : JSON.stringify(body));
-    req.end();
-  });
-}
+  console.log("[global-setup] Logging in as user...");
+  await loginAsUser(page);
+  await page.waitForURL((url) => !url.pathname.includes("/signin"), { timeout: 20_000 });
 
-function sleep(ms) {
-  return new Promise((r) => setTimeout(r, ms));
-}
+  console.log("[global-setup] Seeding cart...");
+  await seedCartOnce(page).catch((e) =>
+    console.warn("[global-setup] cart seed failed:", e.message)
+  );
 
-function waitFor(url, timeoutMs) {
-  return new Promise((resolve, reject) => {
-    const deadline = Date.now() + timeoutMs;
-    function check() {
-      const remaining = deadline - Date.now();
-      if (remaining <= 0) return reject(new Error(`Timed out waiting for ${url}`));
-      httpRequest({ hostname: "localhost", port: BACKEND_PORT, path: "/api/v1/health", method: "GET" }, null)
-        .then((res) => {
-          if (res.status < 400) return resolve();
-          retry();
-        })
-        .catch(retry);
-    }
-    function retry() {
-      if (Date.now() + 500 >= deadline) {
-        return reject(new Error(`Timed out waiting for ${url}`));
-      }
-      setTimeout(check, 500);
-    }
-    check();
-  });
-}
-
-async function fetchCsrfToken(cookieJar) {
-  const res = await httpRequest({
-    hostname: "localhost",
-    port: BACKEND_PORT,
-    path: "/api/v1/csrf-token",
-    method: "GET",
-    headers: { cookie: cookieJar.join("; ") },
-  });
-  const newCookies = res.cookies;
-  if (newCookies) cookieJar.push(...newCookies);
-  return { token: res.data?.csrfToken, cookieJar };
-}
-
-async function registerUser(cookieJar, email, password, name, role) {
-  let { token, cookieJar: jar } = await fetchCsrfToken(cookieJar);
-  cookieJar = jar;
-
-  const body = JSON.stringify({
-    name,
-    email,
-    password,
-    role,
-  });
-  const cookieHeader = cookieJar.join("; ");
-
-  const res = await httpRequest({
-    hostname: "localhost",
-    port: BACKEND_PORT,
-    path: "/api/v1/register",
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "X-CSRF-Token": token,
-      cookie: cookieHeader,
-    },
-  }, body);
-
-  const newCookies = res.cookies;
-  if (newCookies) cookieJar.push(...newCookies);
-
-  return { status: res.status, data: res.data, cookieJar };
-}
-
-async function seedUsers() {
-  const cookieJar = [];
-
-  // Register admin user
-  let res = await registerUser(cookieJar, ADMIN_EMAIL, ADMIN_PASS, "Test Admin", "admin");
-  if (res.status === 201) {
-    console.log(`[global-setup] Registered admin: ${ADMIN_EMAIL}`);
-  } else if (res.status === 409 || res.data?.message?.toLowerCase().includes("already")) {
-    console.log(`[global-setup] Admin already exists: ${ADMIN_EMAIL}`);
-  } else {
-    console.warn(`[global-setup] Admin register status=${res.status}:`, res.data);
+  // Close mini-cart if it opened after add-to-cart (PDP opens it).
+  const closeMiniCart = page.getByRole("button", { name: /close cart drawer/i });
+  if (await closeMiniCart.isVisible().catch(() => false)) {
+    await closeMiniCart.click();
   }
 
-  // Small delay between requests
-  await sleep(300);
+  console.log("[global-setup] Navigating to checkout...");
+  const headerCartBtn = page.getByLabel("Cart").first();
+  await headerCartBtn.waitFor({ timeout: 10_000 });
+  await headerCartBtn.click();
 
-  // Register normal user
-  res = await registerUser(cookieJar, USER_EMAIL, USER_PASS, "Test User", "user");
-  if (res.status === 201) {
-    console.log(`[global-setup] Registered user: ${USER_EMAIL}`);
-  } else if (res.status === 409 || res.data?.message?.toLowerCase().includes("already")) {
-    console.log(`[global-setup] User already exists: ${USER_EMAIL}`);
-  } else {
-    console.warn(`[global-setup] User register status=${res.status}:`, res.data);
-  }
+  const viewBagLink = page.getByRole("link", { name: /view bag/i }).first();
+  await viewBagLink.waitFor({ timeout: 10_000 });
+  await viewBagLink.click();
+  await page.waitForURL(/\/cart$/, { timeout: 10_000 });
+
+  const checkoutLink = page.getByRole("link", { name: /continue to checkout/i }).first();
+  await checkoutLink.waitFor({ timeout: 10_000 });
+  await checkoutLink.click();
+  await page.waitForURL(/\/checkout$/, { timeout: 15_000 });
+
+  const emailInput = page.getByLabel(/email/i).first();
+  await emailInput.waitFor({ timeout: 8000 });
+  await emailInput.fill("e2e-user@test.com");
+
+  await page.getByRole("listitem", { name: /go to shipping/i }).click();
+  await page.getByLabel(/full name/i).first().waitFor({ timeout: 8000 });
+
+  // Save storage state (cookies, localStorage) for reuse in tests
+  console.log("[global-setup] Saving storage state...");
+  await context.storageState({ path: STORAGE_STATE });
+  await page.close();
+  await browser.close();
+
+  console.log("[global-setup] Done!");
 }
 
-module.exports = async () => {
-  await waitFor(`http://localhost:${BACKEND_PORT}/api/v1/health`, 120_000);
-
-  // Frontend is not needed for backend-only setup, but record that it is available
-  try {
-    await new Promise((resolve, reject) => {
-      const t = setTimeout(() => reject(new Error("frontend timeout")), 180_000);
-      httpRequest({ hostname: "localhost", port: FRONTEND_PORT, path: "/", method: "GET" }, null)
-        .then(() => { clearTimeout(t); resolve(); })
-        .catch((e) => { clearTimeout(t); reject(e); });
-    });
-    console.log(`[global-setup] Frontend (port ${FRONTEND_PORT}) healthy`);
-  } catch (e) {
-    console.warn(`[global-setup] Frontend not reachable on port ${FRONTEND_PORT}: ${e.message}`);
-  }
-
-  // Seed test users with proper CSRF double-cookie pattern
-  await seedUsers();
-
-  console.log("[global-setup] Done");
-};
+module.exports = globalSetup;

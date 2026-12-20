@@ -1,9 +1,14 @@
 const { test, expect } = require("@playwright/test");
 const { pickInStockProductCard, seedCartOnce } = require("./helpers/cartFlow");
+const { signOut } = require("./helpers/auth");
 
 test.describe("Cart (Basket) page", () => {
   test("empty cart shows empty state message", async ({ page }) => {
     await page.goto("/cart");
+    // storageState seeds cartItems into localStorage — clear it on the
+    // target origin, then reload so /cart shows the empty state.
+    await signOut(page);
+    await page.reload();
     const main = page.locator("main").first();
     await expect(main).toBeVisible({ timeout: 8000 });
     const emptyText = page

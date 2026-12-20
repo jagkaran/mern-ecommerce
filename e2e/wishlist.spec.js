@@ -5,7 +5,7 @@
 // Requires: TEST_USER_EMAIL + TEST_USER_PASS env vars (.env.e2e).
 
 const { test, expect } = require("@playwright/test");
-const { loginViaUI } = require("./helpers/auth");
+const { loginViaUI, signOut } = require("./helpers/auth");
 
 const USER_EMAIL = process.env.TEST_USER_EMAIL;
 const USER_PASS = process.env.TEST_USER_PASS;
@@ -17,6 +17,9 @@ test.describe("Wishlist flow", () => {
   );
 
   test("anon user visiting /wishlist sees sign-in CTA", async ({ page }) => {
+    // storageState seeds a user session — drop it so /wishlist shows the
+    // sign-in CTA instead of the authenticated wishlist.
+    await signOut(page);
     await page.goto("/wishlist");
     await expect(page.getByRole("heading", { name: /sign in to keep a wishlist/i })).toBeVisible({
       timeout: 10_000,
