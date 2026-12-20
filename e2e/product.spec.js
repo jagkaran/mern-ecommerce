@@ -32,6 +32,32 @@ async function goToPDP(page) {
   return page.url();
 }
 
+// Navigate to the second in-stock product's PDP. Used to test the
+// verified-purchase gate: the review seed only purchases the FIRST in-stock
+// product, so the second one is unpurchased by the test user.
+async function goToSecondPDP(page) {
+  await page.goto("/products");
+  const productLinks = page.locator('a[href*="/product/"]');
+  await productLinks.first().waitFor({ timeout: 20_000 });
+  const count = await productLinks.count();
+  let inStock = 0;
+  let targetLink = null;
+  for (let i = 0; i < count; i++) {
+    const card = productLinks.nth(i);
+    const cardText = await card.innerText();
+    if (/out of stock/i.test(cardText)) continue;
+    inStock += 1;
+    if (inStock === 2) {
+      targetLink = card;
+      break;
+    }
+  }
+  expect(targetLink, "No second in-stock product found on /products").not.toBeNull();
+  await targetLink.dispatchEvent("click");
+  await page.waitForURL(/\/product\//, { timeout: 15000 });
+  return page.url();
+}
+
 test.describe("Home page", () => {
   test("loads and shows product cards", async ({ page }) => {
     await page.goto("/");
@@ -190,15 +216,25 @@ test.describe("Product Detail Page (PDP)", () => {
     const page = await ctx.newPage();
     await page.goto(pdpUrl);
 
+    // Wait for the in-page ATC button to be visible (sentinel is just above it)
+    await expect(page.getByRole("button", { name: /add to cart/i })).toBeVisible({ timeout: 10_000 });
+
     // Before scrolling, the in-page ATC is in view and the sticky is hidden
     // (display:none from .pdp__sticky-atc when --visible modifier is absent).
     await expect(page.locator(".pdp__sticky-atc")).toBeHidden({ timeout: 5000 });
 
     // Scroll well past the in-page ATC so the parent observes the sentinel
     // leaving the viewport and flips `visible` to true.
-    await page.evaluate(() => window.scrollTo(0, 1500));
-    await page.waitForTimeout(300);
+    // Use multiple PageDown presses to trigger Lenis smooth scroll and ensure
+    // the sentinel (1px div after ProductInfo) crosses the viewport top.
+    for (let i = 0; i < 8; i++) {
+      await page.keyboard.press("PageDown");
+      await page.waitForTimeout(100);
+    }
+    // Give IntersectionObserver time to fire (it's async).
+    await page.waitForTimeout(500);
 
+    // The sticky ATC should now be visible (display: flex via .pdp__sticky-atc--visible)
     await expect(page.locator(".pdp__sticky-atc")).toBeVisible({ timeout: 5000 });
     await ctx.close();
   });
@@ -293,5 +329,50 @@ test.describe("PDP Review submit (authenticated)", () => {
     const commentBoxAgain = page.locator("#comment");
     await commentBoxAgain.waitFor({ timeout: 5000 });
     await expect(commentBoxAgain).toHaveValue("");
+  });
+});
+
+test.describe("PDP Review submit (verified-purchase gate)", () => {
+  // The review endpoint requires the user to have actually ordered the product.
+  // This block logs in but does NOT seed a purchase, so submitting a review for
+  // an unpurchased product must be rejected — validating the gate reviewSeed
+  // depends on. Skips gracefully if creds are absent or no second product exists.
+  const email = process.env.E2E_USER_EMAIL;
+  const password = process.env.E2E_USER_PASSWORD;
+
+  test.beforeEach(async ({ page }) => {
+    test.setTimeout(60_000);
+    test.skip(!email || !password, "E2E_USER_EMAIL / E2E_USER_PASSWORD not set");
+    await loginViaUI(page, email, password);
+  });
+
+  test("REGRESSION: review submit blocked for unpurchased product", async ({
+    page,
+  }) => {
+    test.setTimeout(60_000);
+    const pdpPage = await goToSecondPDP(page);
+    await page.goto(pdpPage);
+
+    const reviewBtn = page.getByRole("button", { name: /submit a review/i });
+    await reviewBtn.waitFor({ timeout: 15000 });
+    await reviewBtn.click();
+
+    const commentBox = page.locator("#comment");
+    await commentBox.waitFor({ timeout: 5000 });
+    await commentBox.fill("E2E gate test " + Date.now());
+
+    await page.getByRole("button", { name: /submit/i }).click();
+
+    // Dialog should close on either success or error.
+    await expect(page.getByRole("heading", { name: /submit a review/i })).not.toBeVisible({
+      timeout: 5000,
+    });
+
+    // Gate must reject: expect an error toast, NOT a "review submitted" success toast.
+    // Give the backend a moment to respond.
+    await page.waitForTimeout(1000);
+    await expect(
+      page.getByText(/review submitted/i)
+    ).not.toBeVisible({ timeout: 8000 });
   });
 });

@@ -45,8 +45,10 @@ test.describe("Products redesign", () => {
     // Wait for the grid + sort control to render — the MUI Select is only
     // mounted after products load.
     await page.locator(".prod-grid").first().waitFor({ timeout: 30_000 });
-    // Two comboboxes on /products (currency switcher + sort). Scope by name.
-    await page.getByRole("combobox", { name: "Newest" }).click();
+    // Two comboboxes on /products (currency switcher + sort). The sort select
+    // has no explicit label; locate by its placeholder/selected value "Newest".
+    const sortCombobox = page.getByRole("combobox").filter({ hasText: /newest/i });
+    await sortCombobox.click();
     // MUI Select renders options with role="option". Match the actual menu
     // text "Price ↑ (low to high)" — the arrow glyph is between the words.
     await page.getByRole("option", { name: /price.*low to high/i }).click();
@@ -94,13 +96,11 @@ test.describe("Products redesign", () => {
     await page.setViewportSize({ width: 600, height: 900 });
     await page.goto("/products");
 
-    // Mobile flow has two "Filters" buttons stacked: the outer Disclosure
-    // trigger (collapsed by default) and the inner QuietFilter chip that
-    // opens the Drawer. Click both to actually expose the filter options.
-    const filtersButtons = page.getByRole("button", { name: /^Filters$/ });
-    await expect(filtersButtons.first()).toBeVisible();
-    await filtersButtons.first().click(); // expand Disclosure
-    await filtersButtons.last().click(); // open Drawer via mobile chip
+    // Mobile filter is a single Button that opens the bottom-sheet Drawer directly.
+    // Button text is "Filters" (with optional " · N" badge when filters are active).
+    const filterButton = page.getByRole("button", { name: /^Filters/ });
+    await expect(filterButton).toBeVisible();
+    await filterButton.click(); // open Drawer
 
     // Drawer slides in; category options become visible. FilterOption
     // renders as a `<button>` (not radio), so query by role/name.
@@ -111,12 +111,23 @@ test.describe("Products redesign", () => {
 
   test("card Add-to-Cart dispatches and toasts", async ({ page }) => {
     await page.goto("/products");
-    await page.locator(".prod-grid article").first().waitFor({ timeout: 30_000 });
+    const cards = page.locator(".prod-grid article");
+    await cards.first().waitFor({ timeout: 30_000 });
 
-    const card = page.locator(".prod-grid article").first();
+    // Pick the first IN-STOCK card: a prior order (e.g. the review-submit
+    // regression test) may have depleted the first product's stock, which
+    // disables its Add-to-Cart button.
+    const count = await cards.count();
+    let addBtn = null;
+    for (let i = 0; i < count; i++) {
+      const card = cards.nth(i);
+      if (/out of stock/i.test(await card.innerText())) continue;
+      addBtn = card.getByRole("button", { name: /Add .* to cart/i });
+      break;
+    }
+    expect(addBtn, "No in-stock product card on /products").not.toBeNull();
     // The Add-to-Cart button has aria-label "Add {name} to cart". Card markup
     // nests the button inside an `<a>` (Link wrapper), so scope to the card.
-    const addBtn = card.getByRole("button", { name: /Add .* to cart/i });
     await addBtn.waitFor({ timeout: 15_000 });
     await addBtn.click();
 

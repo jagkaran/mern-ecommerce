@@ -76,15 +76,29 @@ function mergeCookies(existing, fresh) {
   return [...map.values()];
 }
 
+// Double-submit CSRF: state-mutating endpoints require the X-CSRF-Token
+// header to equal the signed x-csrf-token cookie. Tokens are HMAC-bound to
+// the session id (req.cookies.token = JWT once logged in, req.ip before),
+// so the token must be (re)fetched whenever the session changes — i.e. after
+// login binds the session to the JWT.
+let csrfToken = null;
+
+async function csrfTokenFor(cookies) {
+  const res = await getCsrf(cookies); // issues / renews the x-csrf-token cookie
+  cookies = mergeCookies(cookies, res.cookies);
+  csrfToken = res.data?.csrfToken;
+  return { cookies, token: csrfToken };
+}
+
 async function login() {
   let cookies = [];
-  // CSRF is only enforced in production NODE_ENV. In dev / E2E the route
-  // doesn't even exist, so we don't bother fetching a token here.
+  const { cookies: c, token } = await csrfTokenFor(cookies);
+  cookies = c;
   const res = await rawReq(
     {
       path: "/api/v1/login",
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "X-CSRF-Token": token },
     },
     { email: USER_EMAIL, password: USER_PASS },
     cookies
@@ -110,6 +124,11 @@ async function fetchFirstInStock(cookies) {
 }
 
 async function createPaymentIntent(cookies, product) {
+  // Rebind CSRF token to the JWT session established by login; a pre-login
+  // token is bound to the IP and fails HMAC validation once the JWT cookie
+  // is present.
+  const { cookies: c, token } = await csrfTokenFor(cookies);
+  cookies = c;
   // Stripe rejects with 402 if paymentInfo.id is not a real PaymentIntent.
   // Hit the actual /payment/process endpoint to mint one. Server computes
   // the amount from authoritative DB prices (we just pass orderItems).
@@ -119,7 +138,7 @@ async function createPaymentIntent(cookies, product) {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        cookie: cookies.join("; "),
+        "X-CSRF-Token": token,
       },
     },
     {
@@ -192,6 +211,9 @@ function stripeConfirmIntent(intentId, secretKey) {
 }
 
 async function placeOrder(cookies, product, paymentIntentId) {
+  // Rebind CSRF token to the JWT session (see csrfTokenFor).
+  const { cookies: c, token } = await csrfTokenFor(cookies);
+  cookies = c;
   const orderPayload = {
     shippingInfo: {
       address: "221B Baker Street",
@@ -219,7 +241,7 @@ async function placeOrder(cookies, product, paymentIntentId) {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        cookie: cookies.join("; "),
+        "X-CSRF-Token": token,
       },
     },
     orderPayload,
