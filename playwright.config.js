@@ -41,10 +41,14 @@ module.exports = defineConfig({
     actionTimeout: 10_000,
     navigationTimeout: 30_000,
   },
+  globalSetup: require.resolve("./e2e/global-setup.js"),
   projects: [
     {
       name: "chromium",
-      use: { ...devices["Desktop Chrome"] },
+      use: {
+        ...devices["Desktop Chrome"],
+        storageState: "e2e/.auth/user.json",
+      },
     },
   ],
   ...(skipWebServer

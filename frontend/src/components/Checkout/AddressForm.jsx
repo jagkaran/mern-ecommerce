@@ -112,6 +112,9 @@ function AddressForm({ values, errors = {}, touched = {}, handleChange }) {
               value={values?.country || ""}
               onChange={(e) => handleChange("country", e)}
               label="Country"
+              SelectProps={{
+                "aria-labelledby": "country-label",
+              }}
             >
               {Country.getAllCountries().map((country) => (
                 <MenuItem key={country.isoCode} value={country.isoCode}>
@@ -133,6 +136,9 @@ function AddressForm({ values, errors = {}, touched = {}, handleChange }) {
               value={values?.state || ""}
               onChange={(e) => handleChange("state", e)}
               label="State"
+              SelectProps={{
+                "aria-labelledby": "state-label",
+              }}
             >
               <MenuItem value="">
                 <em>None</em>
