@@ -37,9 +37,9 @@ jobs:
     runs-on: ubuntu-latest
     needs: lint
     strategy:
-      # Node 18 dropped — EOL April 2025. Matrix now matches .nvmrc + engines.node ">=20".
+      # Node 18 dropped — EOL April 2025. Node 20 dropped — helmet@9 requires Node 22+.
       matrix:
-        node-version: [20, 22]
+        node-version: [22]
     env:
       NODE_ENV: test
       JWT_SECRET: ci-test-jwt-secret-do-not-use-in-prod
