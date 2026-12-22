@@ -225,27 +225,42 @@ async function persistOrder({
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
- * Send order confirmation email (best-effort).
+ * Send order confirmation email after the response has been sent, so the
+ * client is never blocked on SMTP latency or timeouts. Best-effort: a
+ * failed email never invalidates an already-paid order.
+ *
+ * Resolves the recipient email for authenticated users from the DB (guest
+ * email is passed straight through), then delegates to emailService.
  */
-async function sendOrderConfirmation(userId, guestEmail, order, coupon) {
-  if (userId) {
+async function sendOrderConfirmationAfterCreate(order, userId, guestEmail) {
+  let email = guestEmail || null;
+  let name = null;
+
+  if (userId && !email) {
     try {
       const userDoc = await User.findById(userId).select("name email").lean();
-      if (userDoc?.email) {
-        await emailService.sendOrderConfirmation(userDoc.email, order, userDoc.name);
-      }
-      logger.info(
-        `Order created: ${order._id} by user ${userId}` + (coupon ? ` (coupon ${coupon.code})` : "")
-      );
+      email = userDoc?.email || null;
+      name = userDoc?.name || null;
     } catch (e) {
       logger.warn(`Order confirmation lookup failed for ${userId}: ${e.message}`);
     }
-  } else if (guestEmail) {
-    await emailService.sendOrderConfirmation(guestEmail, order);
+  }
+
+  if (!email) {
+    logger.warn(`Order confirmation skipped for order ${order._id}: no recipient email`);
+    return;
+  }
+
+  try {
+    await emailService.sendOrderConfirmation(email, order, name);
     logger.info(
-      `Order created: ${order._id} for guest ${guestEmail}` +
-        (coupon ? ` (coupon ${coupon.code})` : "")
+      `Order confirmation email sent (after response) for order ${order._id}` +
+        (userId ? ` to user ${userId}` : ` to guest ${guestEmail}`)
     );
+  } catch (error) {
+    // Best-effort: the order is already committed and paid. Operators see
+    // the log line; the user can fetch their order from /orders/me.
+    logger.error(`Order confirmation email failed for order ${order._id}: ${error.message}`);
   }
 }
 
@@ -320,9 +335,9 @@ async function createOrder(
     }
   }
 
-  // 7. Send confirmation
-  await sendOrderConfirmation(userId, guestEmail, result, coupon);
-
+  // 7. Confirmation email is sent by the controller AFTER the response
+  //    (sendOrderConfirmationAfterCreate) so SMTP latency never blocks
+  //    the client. Best-effort here too.
   return result;
 }
 
@@ -334,4 +349,4 @@ function sanitizeEmail(email) {
   return String(email).toLowerCase().trim();
 }
 
-module.exports = { createOrder };
+module.exports = { createOrder, sendOrderConfirmationAfterCreate };
