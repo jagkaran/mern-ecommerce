@@ -956,6 +956,20 @@ async function seedData() {
 // ─────────────────────────────────────────────────────────────────────────────
 (async () => {
   try {
+    // Refuse to wipe/seed production data unless explicitly opted in.
+    // Running this against a production MongoDB deletes every user,
+    // product and order. `node seeder.js --force` overrides.
+    if (
+      process.env.NODE_ENV === "production" &&
+      !process.argv.includes("--force")
+    ) {
+      console.error(
+        "\n❌ Seeder refused to run in production (would wipe all data). " +
+          "Unset NODE_ENV or pass --force to override."
+      );
+      process.exit(1);
+    }
+
     await connectDB();
     await destroyData(); // wipe collections
     await dropStaleIndexes(); // ← drop slug_1 AFTER wipe, BEFORE insert
