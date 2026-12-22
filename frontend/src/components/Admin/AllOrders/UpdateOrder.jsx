@@ -4,7 +4,7 @@ import { useToast } from "../../../hooks/useToast";
 import { useDispatch, useSelector } from "react-redux";
 import { useParams } from "react-router-dom";
 import { useCurrency } from "../../../utils/currencyContext";
-import { Country, State } from "country-state-city";
+import { useCountryStateCity } from "../../../utils/countryStateCity";
 import ShippingInfoCard from "../../Order/OrderDetails/ShippingInfoCard";
 import PaymentInfoCard from "../../Order/OrderDetails/PaymentInfoCard";
 import OrderItemsCard from "../../Order/OrderDetails/OrderItemsCard";
@@ -26,11 +26,11 @@ function UpdateOrder() {
   const orderCurrency = order?.currency || selectedCurrency;
   const orderRate = order?.currencyRate || selectedRate;
   const { error: updateError, isUpdated } = useSelector((state) => state.modifiedOrder);
-  const country = Country.getCountryByCode(order.shippingInfo?.country);
-  const state = State.getStateByCodeAndCountry(
-    order.shippingInfo?.state,
-    order.shippingInfo?.country
-  );
+  const CSC = useCountryStateCity();
+  const country = CSC ? CSC.Country.getCountryByCode(order.shippingInfo?.country) : null;
+  const state = CSC
+    ? CSC.State.getStateByCodeAndCountry(order.shippingInfo?.state, order.shippingInfo?.country)
+    : null;
   const [orderStatus, setOrderStatus] = useState("");
 
   const addresses = [

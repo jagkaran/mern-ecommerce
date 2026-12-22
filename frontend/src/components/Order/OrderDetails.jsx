@@ -5,7 +5,7 @@ import { useParams } from "react-router-dom";
 import { clearErrors, getOrderDetails } from "../../actions/orderAction";
 import { createOrderNumber } from "./MyOrders";
 import ShippingInfoCard from "./OrderDetails/ShippingInfoCard";
-import { Country, State } from "country-state-city";
+import { useCountryStateCity } from "../../utils/countryStateCity";
 import PaymentInfoCard from "./OrderDetails/PaymentInfoCard";
 import OrderStatusCard from "./OrderDetails/OrderStatusCard";
 import OrderItemsCard from "./OrderDetails/OrderItemsCard";
@@ -22,8 +22,11 @@ function OrderDetails() {
   // Derive a safe country code once. order is `{}` until the fetch resolves,
   // so unguarded `order.shippingInfo.country` reads blow up on first render.
   const shippingCountry = order?.shippingInfo?.country || "IN";
-  const country = Country.getCountryByCode(shippingCountry);
-  const stateObj = State.getStateByCodeAndCountry(order?.shippingInfo?.state, shippingCountry);
+  const CSC = useCountryStateCity();
+  const country = CSC ? CSC.Country.getCountryByCode(shippingCountry) : null;
+  const stateObj = CSC
+    ? CSC.State.getStateByCodeAndCountry(order?.shippingInfo?.state, shippingCountry)
+    : null;
 
   const addresses = [
     order?.shippingInfo?.address,

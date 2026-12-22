@@ -3,9 +3,11 @@ import Grid from "@mui/material/Grid";
 import Typography from "@mui/material/Typography";
 import TextField from "@mui/material/TextField";
 import { FormControl, InputLabel, MenuItem, Select, FormHelperText } from "@mui/material";
-import { Country, State } from "country-state-city";
+import { useCountryStateCity } from "../../utils/countryStateCity";
 
 function AddressForm({ values, errors = {}, touched = {}, handleChange }) {
+  const CSC = useCountryStateCity();
+  if (!CSC) return null;
   const fieldProps = (name) => ({
     error: Boolean(touched[name] && errors[name]),
     helperText: touched[name] && errors[name] ? errors[name] : " ",
@@ -116,7 +118,7 @@ function AddressForm({ values, errors = {}, touched = {}, handleChange }) {
                 "aria-labelledby": "country-label",
               }}
             >
-              {Country.getAllCountries().map((country) => (
+              {CSC.Country.getAllCountries().map((country) => (
                 <MenuItem key={country.isoCode} value={country.isoCode}>
                   {country.name}
                 </MenuItem>
@@ -144,7 +146,7 @@ function AddressForm({ values, errors = {}, touched = {}, handleChange }) {
                 <em>None</em>
               </MenuItem>
               {values?.country &&
-                State.getStatesOfCountry(values?.country).map((state) => (
+                CSC.State.getStatesOfCountry(values.country).map((state) => (
                   <MenuItem key={state.isoCode} value={state.isoCode}>
                     {state.name}
                   </MenuItem>
