@@ -3,9 +3,10 @@
  * Characterization tests — pin CURRENT behavior before Batch A/B refactors.
  *
  * These assert the behavior as it exists today, including known bugs
- * (S1 password in login body, B4 guest checkout broken, B5 admin revenue FX,
- * C4 isFirstOrder: undefined). Update each assertion alongside its fix
- * commit so refactors cannot silently change numbers.
+ * (B4 guest checkout broken, B5 admin revenue FX, C4 isFirstOrder: undefined).
+ * Update each assertion alongside its fix commit so refactors cannot
+ * silently change numbers. S1 (password leaked in login body) was fixed
+ * by commit ff0d18a — login body now excludes password.
  *
  * Run with: npm test -- characterization.test.js
  */
