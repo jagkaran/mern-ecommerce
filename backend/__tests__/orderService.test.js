@@ -41,6 +41,18 @@ jest.mock("../utils/transaction", () => ({
       await session.endSession();
     }
   },
+  // Retry variant used by persistOrder; in tests the single attempt suffices
+  // (transient write conflicts are exercised elsewhere).
+  withTransactionAndRetry: async (fn) => {
+    // eslint-disable-next-line global-require
+    const mongoose = require("mongoose");
+    const session = await mongoose.startSession();
+    try {
+      return await fn(session);
+    } finally {
+      await session.endSession();
+    }
+  },
 }));
 
 const testUserId = new (require("mongoose").Types.ObjectId)();

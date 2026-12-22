@@ -4,7 +4,7 @@ const Product = require("../models/productModel");
 const User = require("../models/userModel");
 const ErrorHandler = require("../utils/errorHandler");
 const logger = require("../utils/logger");
-const { withTransaction } = require("../utils/transaction");
+const { withTransactionAndRetry } = require("../utils/transaction");
 const { computeOrderPricing } = require("../utils/pricing");
 const couponService = require("./couponService");
 const paymentService = require("./paymentService");
@@ -152,7 +152,7 @@ async function persistOrder({
   userId,
   guestEmail,
 }) {
-  return withTransaction(async (session) => {
+  return withTransactionAndRetry(async (session) => {
     // Create order document
     const newOrder = await Order.create(
       [
@@ -175,13 +175,18 @@ async function persistOrder({
       { session }
     );
 
-    // Deduct stock
+    // Deduct stock atomically. The conditional update only decrements when
+    // stock >= quantity, so two concurrent orders cannot oversell: the loser
+    // hits a write conflict on commit and is retried by withTransactionAndRetry.
     for (const item of orderItems) {
-      await Product.findByIdAndUpdate(
-        item.product,
+      const result = await Product.findOneAndUpdate(
+        { _id: item.product, stock: { $gte: item.quantity } },
         { $inc: { stock: -item.quantity } },
         { session, returnDocument: "after", runValidators: true }
       );
+      if (!result) {
+        throw new ErrorHandler(`Insufficient stock for product: ${item.product}`, 400);
+      }
     }
 
     // Redeem coupon if used
@@ -202,9 +207,7 @@ async function persistOrder({
     if (!userId) {
       const claimToken = mintClaimToken(orderDoc._id.toString(), guestEmail);
       orderDoc.guestEmail = guestEmail;
-      orderDoc.claimTokenHash = crypto.createHash("sha256")
-        .update(claimToken)
-        .digest("hex");
+      orderDoc.claimTokenHash = crypto.createHash("sha256").update(claimToken).digest("hex");
       await orderDoc.save({ session });
       return { order: orderDoc, claimToken };
     }
@@ -227,15 +230,18 @@ async function sendOrderConfirmation(userId, guestEmail, order, coupon) {
       if (userDoc?.email) {
         await emailService.sendOrderConfirmation(userDoc.email, order, userDoc.name);
       }
-      logger.info(`Order created: ${order._id} by user ${userId}` +
-        (coupon ? ` (coupon ${coupon.code})` : ""));
+      logger.info(
+        `Order created: ${order._id} by user ${userId}` + (coupon ? ` (coupon ${coupon.code})` : "")
+      );
     } catch (e) {
       logger.warn(`Order confirmation lookup failed for ${userId}: ${e.message}`);
     }
   } else if (guestEmail) {
     await emailService.sendOrderConfirmation(guestEmail, order);
-    logger.info(`Order created: ${order._id} for guest ${guestEmail}` +
-      (coupon ? ` (coupon ${coupon.code})` : ""));
+    logger.info(
+      `Order created: ${order._id} for guest ${guestEmail}` +
+        (coupon ? ` (coupon ${coupon.code})` : "")
+    );
   }
 }
 
@@ -262,9 +268,7 @@ async function createOrder(
   userId,
   opts = {}
 ) {
-  const guestEmail = opts.guestEmail
-    ? sanitizeEmail(opts.guestEmail)
-    : null;
+  const guestEmail = opts.guestEmail ? sanitizeEmail(opts.guestEmail) : null;
 
   if (!userId && !guestEmail) {
     throw new ErrorHandler("Email is required for guest checkout", 400);
@@ -281,11 +285,7 @@ async function createOrder(
   const coupon = await processCoupon(couponCode, userId, cart);
 
   // 3. Compute pricing
-  const pricing = await computeOrderPricing(
-    orderItems,
-    coupon,
-    cart.validatedItems
-  );
+  const pricing = await computeOrderPricing(orderItems, coupon, cart.validatedItems);
 
   // 4. Verify payment
   await verifyPayment(paymentInfo, pricing.totalPrice);
