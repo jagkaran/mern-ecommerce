@@ -7,7 +7,7 @@ const isProduction = process.env.NODE_ENV?.toLowerCase() === "production";
 // signature even though it is not called; prefix with _ to satisfy ESLint.
 module.exports = (err, req, res, _next) => {
   err.statusCode = err.statusCode || 500;
-  err.message    = err.message    || "Internal Server Error";
+  err.message = err.message || "Internal Server Error";
 
   // Cast error — wrong MongoDB ID/string type
   if (err.name === "CastError") {

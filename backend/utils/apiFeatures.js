@@ -11,7 +11,7 @@
  */
 class ApiFeatures {
   constructor(query, queryStr) {
-    this.query    = query;
+    this.query = query;
     this.queryStr = queryStr;
   }
 
@@ -19,9 +19,11 @@ class ApiFeatures {
    * Max length for a search keyword. Longer values are treated as no-op
    * instead of being compiled into a $regex — caps ReDoS/Regex DoS surface
    * from attacker-controlled patterns.
-   * @const {number}
+   * @type {number}
    */
-  static MAX_KEYWORD_LENGTH = 100;
+  static get MAX_KEYWORD_LENGTH() {
+    return 100;
+  }
 
   /**
    * Escape regex metacharacters so a user-controlled keyword is matched
@@ -92,7 +94,7 @@ class ApiFeatures {
 
   pagination(resultPerPage) {
     const currentPage = Number(this.queryStr.page) || 1;
-    const skip        = resultPerPage * (currentPage - 1);
+    const skip = resultPerPage * (currentPage - 1);
 
     this.query = this.query.limit(resultPerPage).skip(skip);
     return this;

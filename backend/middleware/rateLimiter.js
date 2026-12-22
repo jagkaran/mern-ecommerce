@@ -9,7 +9,7 @@ const { ipKeyGenerator } = require("express-rate-limit");
  *
  * @returns {import('express-rate-limit').Store | undefined}
  */
-function getRedisStore() {
+function getRedisStore(prefix = "rl:") {
   const redisUrl = process.env.REDIS_URL;
   if (!redisUrl) return undefined;
 
@@ -26,7 +26,12 @@ function getRedisStore() {
       // Log but don't crash - fallback to memory
       console.warn("[rateLimiter] Redis connection error:", err.message);
     });
-    return new RedisStore({ sendCommand: (...args) => client.call(...args) });
+    // Per-limiter prefix so the auth, product and user limiters never
+    // collide in the same Redis DB.
+    return new RedisStore({
+      sendCommand: (...args) => client.call(...args),
+      prefix,
+    });
   } catch (err) {
     console.warn("[rateLimiter] Redis unavailable, using memory store:", err.message);
     return undefined;
@@ -44,18 +49,22 @@ const store = getRedisStore();
  *
  * @param {number} limit     - Maximum number of requests allowed per window.
  * @param {number} windowMin - Window duration in minutes.
+ * @param {string} prefix    - Redis key prefix for this limiter, so multiple
+ *                             limiters sharing one Redis DB don't collide.
  * @returns {import('express').RequestHandler} Express middleware
  */
-const createUserLimiter = (limit = 60, windowMin = 15) =>
+const createUserLimiter = (limit = 60, windowMin = 15, prefix = "rl:user:") =>
   rateLimit({
     windowMs: windowMin * 60 * 1000,
     limit,
-    keyGenerator: (req) =>
-      req.user?._id?.toString() ?? ipKeyGenerator(req.ip),
+    keyGenerator: (req) => req.user?._id?.toString() ?? ipKeyGenerator(req.ip),
     message: { success: false, message: "Too many requests. Please slow down." },
     standardHeaders: true,
     legacyHeaders: false,
     store,
+    prefix,
+    // If the store (Redis) errors, don't block requests — fail open.
+    passOnStoreError: true,
   });
 
 /**
@@ -64,7 +73,7 @@ const createUserLimiter = (limit = 60, windowMin = 15) =>
  *
  * @type {import('express').RequestHandler}
  */
-const userRateLimiter = createUserLimiter(60, 15);
+const userRateLimiter = createUserLimiter(60, 15, "rl:user:");
 
 /**
  * Stricter limiter for sensitive account operations (password change, profile update).
@@ -72,6 +81,6 @@ const userRateLimiter = createUserLimiter(60, 15);
  *
  * @type {import('express').RequestHandler}
  */
-const sensitiveUserLimiter = createUserLimiter(10, 15);
+const sensitiveUserLimiter = createUserLimiter(10, 15, "rl:sensitive:");
 
 module.exports = { userRateLimiter, sensitiveUserLimiter, createUserLimiter };

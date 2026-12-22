@@ -17,7 +17,9 @@ const compression = require("compression");
 const { userRateLimiter, sensitiveUserLimiter } = require("./middleware/rateLimiter");
 
 // Redis store for distributed rate limiting (optional - falls back to memory)
-let rateLimitStore;
+// One Redis client, one prefixed store per limiter so the auth / product /
+// global limiters never collide in the same Redis DB.
+let rateLimitStoreFactory;
 try {
   const Redis = require("ioredis");
   const RedisStore = require("rate-limit-redis");
@@ -30,7 +32,11 @@ try {
       retryStrategy: (times) => Math.min(times * 50, 2000),
     });
     client.on("error", (err) => console.warn("[rateLimit] Redis error:", err.message));
-    rateLimitStore = new RedisStore({ sendCommand: (...args) => client.call(...args) });
+    rateLimitStoreFactory = (prefix) =>
+      new RedisStore({
+        sendCommand: (...args) => client.call(...args),
+        prefix,
+      });
     console.info("[rateLimit] Redis store enabled for distributed rate limiting");
   } else {
     console.info("[rateLimit] REDIS_URL not set — using in-memory store (single instance only)");
@@ -105,12 +111,13 @@ const authLimiter = rateLimit({
   message: { success: false, message: "Too many requests, please try again later." },
   standardHeaders: true,
   legacyHeaders: false,
-  store: rateLimitStore,
+  store: rateLimitStoreFactory ? rateLimitStoreFactory("rl:auth:") : undefined,
+  // Fail open: if Redis errors, don't block login/register/forgot requests.
+  passOnStoreError: true,
   // Guard: E2E bypass is never active in production, even if the env var
   // is accidentally set (e.g. copied from a CI .env into a live deployment).
   skip: (_req, _res) =>
-    process.env.NODE_ENV?.toLowerCase() !== "production" &&
-    !!process.env.E2E_BYPASS_LIMITS,
+    process.env.NODE_ENV?.toLowerCase() !== "production" && !!process.env.E2E_BYPASS_LIMITS,
 });
 app.use("/api/v1/login", authLimiter);
 app.use("/api/v1/register", authLimiter);
@@ -125,10 +132,11 @@ const productLimiter = rateLimit({
   message: { success: false, message: "Too many requests, please try again later." },
   standardHeaders: true,
   legacyHeaders: false,
-  store: rateLimitStore,
+  store: rateLimitStoreFactory ? rateLimitStoreFactory("rl:auth:") : undefined,
+  // Fail open: if Redis errors, don't block login/register/forgot requests.
+  passOnStoreError: true,
   skip: (_req, _res) =>
-    process.env.NODE_ENV?.toLowerCase() !== "production" &&
-    !!process.env.E2E_BYPASS_LIMITS,
+    process.env.NODE_ENV?.toLowerCase() !== "production" && !!process.env.E2E_BYPASS_LIMITS,
 });
 app.use("/api/v1/products", productLimiter);
 app.use("/api/v1/product/:id", productLimiter);
@@ -146,10 +154,11 @@ const globalLimiter = rateLimit({
   message: { success: false, message: "Too many requests, please try again later." },
   standardHeaders: true,
   legacyHeaders: false,
-  store: rateLimitStore,
+  store: rateLimitStoreFactory ? rateLimitStoreFactory("rl:auth:") : undefined,
+  // Fail open: if Redis errors, don't block login/register/forgot requests.
+  passOnStoreError: true,
   skip: (req) =>
-    (process.env.NODE_ENV?.toLowerCase() !== "production" &&
-      !!process.env.E2E_BYPASS_LIMITS) ||
+    (process.env.NODE_ENV?.toLowerCase() !== "production" && !!process.env.E2E_BYPASS_LIMITS) ||
     req.path === "/payment/webhook",
 });
 app.use("/api/v1", globalLimiter);
