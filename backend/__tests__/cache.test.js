@@ -21,7 +21,10 @@ function makeCtx(overrides = {}) {
   const captured = {};
   const req = { method: "GET", originalUrl: "/api/v1/products", query: {}, ...overrides };
   const res = {
-    json: jest.fn((body) => { captured.body = body; return res; }),
+    json: jest.fn((body) => {
+      captured.body = body;
+      return res;
+    }),
   };
   const next = jest.fn();
   return { req, res, next, captured };
@@ -121,9 +124,9 @@ describe("cache() middleware", () => {
 
 describe("invalidateCache() middleware", () => {
   it("removes all keys matching the pattern after res.json is called", () => {
-    set("cache:/api/v1/products",        { a: 1 }, 60);
+    set("cache:/api/v1/products", { a: 1 }, 60);
     set("cache:/api/v1/products?page=2", { b: 2 }, 60);
-    set("cache:/api/v1/orders",          { c: 3 }, 60);
+    set("cache:/api/v1/orders", { c: 3 }, 60);
 
     const { req, res, next } = makeCtx({ method: "POST" });
     const mw = invalidateCache("product");
@@ -142,8 +145,8 @@ describe("invalidateCache() middleware", () => {
 
 describe("invalidatePattern() middleware", () => {
   it("clears matching keys immediately (before res.json) and calls next()", () => {
-    set("cache:/api/v1/products",   { a: 1 }, 60);
-    set("cache:/api/v1/orders",     { b: 2 }, 60);
+    set("cache:/api/v1/products", { a: 1 }, 60);
+    set("cache:/api/v1/orders", { b: 2 }, 60);
 
     const { req, res, next } = makeCtx();
     const mw = invalidatePattern("product");
@@ -159,7 +162,9 @@ describe("invalidatePattern() middleware", () => {
 
 describe("clearAll", () => {
   it("removes every key from the cache", () => {
-    set("k1", 1, 60); set("k2", 2, 60); set("k3", 3, 60);
+    set("k1", 1, 60);
+    set("k2", 2, 60);
+    set("k3", 3, 60);
     expect(getStats().keys).toBe(3);
     clearAll();
     expect(getStats().keys).toBe(0);

@@ -11,10 +11,10 @@
  *  - TokenExpiredError → 401 "Token has expired"
  *  - Generic error passthrough (statusCode + message preserved)
  */
-const request  = require("supertest");
-const express  = require("express");
+const request = require("supertest");
+const express = require("express");
 const errorMiddleware = require("../middleware/error");
-const ErrorHandler    = require("../utils/errorHandler");
+const ErrorHandler = require("../utils/errorHandler");
 
 /** Build a minimal Express app that throws a specific error on GET /test */
 function makeApp(errorFactory) {
@@ -67,17 +67,15 @@ describe("Error middleware — error type branches", () => {
   });
 
   it("Generic ErrorHandler preserves statusCode and message", async () => {
-    const res = await request(
-      makeApp(() => new ErrorHandler("Custom error message", 422))
-    ).get("/test");
+    const res = await request(makeApp(() => new ErrorHandler("Custom error message", 422))).get(
+      "/test"
+    );
     expect(res.status).toBe(422);
     expect(res.body.message).toBe("Custom error message");
   });
 
   it("Unknown error defaults to 500", async () => {
-    const res = await request(
-      makeApp(() => new Error("Something exploded"))
-    ).get("/test");
+    const res = await request(makeApp(() => new Error("Something exploded"))).get("/test");
     expect(res.status).toBe(500);
   });
 });

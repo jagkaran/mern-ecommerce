@@ -11,7 +11,10 @@ test.describe("Shipping form", () => {
     // are role="listitem" (aria-label "Go to <Step>"), NOT role="button".
     await page.getByRole("listitem", { name: /go to shipping/i }).click();
     // Wait for shipping-specific field to appear.
-    await page.getByLabel(/full name/i).first().waitFor({ timeout: 8000 });
+    await page
+      .getByLabel(/full name/i)
+      .first()
+      .waitFor({ timeout: 8000 });
   });
 
   test("form renders all required fields", async ({ page }) => {
@@ -20,9 +23,7 @@ test.describe("Shipping form", () => {
     await expect(page.getByLabel(/^city/i)).toBeVisible();
     await expect(page.getByLabel(/^state/i)).toBeVisible();
     await expect(page.getByLabel(/phone/i)).toBeVisible();
-    await expect(
-      page.getByLabel(/zip/i).or(page.getByLabel(/postal/i))
-    ).toBeVisible();
+    await expect(page.getByLabel(/zip/i).or(page.getByLabel(/postal/i))).toBeVisible();
     // Country is an MUI Select (role="combobox"). Accessible name is the
     // selected value ("United States"), not the label. Find combobox inside
     // the Shipping surface (aria-label="Shipping").
@@ -60,8 +61,8 @@ test.describe("Shipping form", () => {
     // Checkout is single-page; jump to Payment via the stepper step
     // (role="listitem", not role="button").
     await page.getByRole("listitem", { name: /go to payment/i }).click();
-    await expect(
-      page.locator("iframe[name^='__privateStripeFrame']").first()
-    ).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator("iframe[name^='__privateStripeFrame']").first()).toBeVisible({
+      timeout: 10_000,
+    });
   });
 });

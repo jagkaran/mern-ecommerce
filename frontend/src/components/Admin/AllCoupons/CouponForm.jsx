@@ -150,7 +150,9 @@ function CouponForm({ initialValues, onSubmit, busy, submitLabel = "Save" }) {
           disabled={codeLocked}
           onChange={(e) => set("code", e.target.value.toUpperCase().trim())}
           inputProps={{ style: { fontFamily: "monospace" } }}
-          helperText={codeLocked ? "Code is immutable after creation" : "Shown to shoppers in upper-case"}
+          helperText={
+            codeLocked ? "Code is immutable after creation" : "Shown to shoppers in upper-case"
+          }
         />
         <TextField
           fullWidth

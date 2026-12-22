@@ -1,10 +1,5 @@
 import React, { Suspense, useContext, useEffect, useState } from "react";
-import {
-  createBrowserRouter,
-  Navigate,
-  Outlet,
-  RouterProvider,
-} from "react-router-dom";
+import { createBrowserRouter, Navigate, Outlet, RouterProvider } from "react-router-dom";
 import { ThemeProvider } from "@mui/material";
 import { Elements } from "@stripe/react-stripe-js";
 import { loadStripe } from "@stripe/stripe-js";
@@ -68,7 +63,11 @@ const stripeLazy = (loader) => async () => {
   const mod = await loader();
   const Inner = mod.default;
   return {
-    Component: () => <StripeElementsGuard><Inner /></StripeElementsGuard>,
+    Component: () => (
+      <StripeElementsGuard>
+        <Inner />
+      </StripeElementsGuard>
+    ),
   };
 };
 
@@ -89,52 +88,94 @@ const router = createBrowserRouter([
     element: <RootLayout />,
     children: [
       { index: true, element: <Home /> },
-      { path: "product/:id", lazy: lazyRoute(() => import("./components/Product/PDP/ProductDetailsV2") ) },
-      { path: "products", lazy: lazyRoute(() => import("./components/Product/Products") ) },
-      { path: "products/:keyword", lazy: lazyRoute(() => import("./components/Product/Products") ) },
-      { path: "search", lazy: lazyRoute(() => import("./components/Search") ) },
-      { path: "wishlist", lazy: lazyRoute(() => import("./components/Wishlist") ) },
-      { path: "signin", lazy: lazyRoute(() => import("./components/Login/Login") ) },
-      { path: "signup", lazy: lazyRoute(() => import("./components/Login/Register") ) },
-      { path: "password/forgot", lazy: lazyRoute(() => import("./components/Account/ForgotPassword") ) },
-      { path: "cart", lazy: lazyRoute(() => import("./components/Cart/Basket") ) },
+      {
+        path: "product/:id",
+        lazy: lazyRoute(() => import("./components/Product/PDP/ProductDetailsV2")),
+      },
+      { path: "products", lazy: lazyRoute(() => import("./components/Product/Products")) },
+      { path: "products/:keyword", lazy: lazyRoute(() => import("./components/Product/Products")) },
+      { path: "search", lazy: lazyRoute(() => import("./components/Search")) },
+      { path: "wishlist", lazy: lazyRoute(() => import("./components/Wishlist")) },
+      { path: "signin", lazy: lazyRoute(() => import("./components/Login/Login")) },
+      { path: "signup", lazy: lazyRoute(() => import("./components/Login/Register")) },
+      {
+        path: "password/forgot",
+        lazy: lazyRoute(() => import("./components/Account/ForgotPassword")),
+      },
+      { path: "cart", lazy: lazyRoute(() => import("./components/Cart/Basket")) },
       { path: "checkout", lazy: stripeLazy(() => import("./components/Checkout/CheckoutPage")) },
-      { path: "aboutus", lazy: lazyRoute(() => import("./components/AboutUs") ) },
+      { path: "aboutus", lazy: lazyRoute(() => import("./components/AboutUs")) },
       {
         // Lives OUTSIDE ProtectedRoute — a guest who just placed an order
         // must be able to land here. Success page itself guards content
         // via the claim token in the query string.
         path: "success",
-        lazy: lazyRoute(() => import("./components/Checkout/Success") ),
+        lazy: lazyRoute(() => import("./components/Checkout/Success")),
       },
       {
         element: <ProtectedLayout />,
         children: [
-          { path: "password/update", lazy: lazyRoute(() => import("./components/Account/UpdatePassword") ) },
-          { path: "account", lazy: lazyRoute(() => import("./components/Account/Account") ) },
-          { path: "myorders", lazy: lazyRoute(() => import("./components/Order/MyOrders") ) },
-          { path: "order/:id", lazy: lazyRoute(() => import("./components/Order/OrderDetails") ) },
+          {
+            path: "password/update",
+            lazy: lazyRoute(() => import("./components/Account/UpdatePassword")),
+          },
+          { path: "account", lazy: lazyRoute(() => import("./components/Account/Account")) },
+          { path: "myorders", lazy: lazyRoute(() => import("./components/Order/MyOrders")) },
+          { path: "order/:id", lazy: lazyRoute(() => import("./components/Order/OrderDetails")) },
           { path: "shipping", lazy: stripeLazy(() => import("./components/Checkout/Shipping")) },
           {
             element: <AdminLayout />,
             children: [
-              { path: "dashboard", lazy: lazyRoute(() => import("./components/Admin/DashBoard") ) },
-              { path: "admin/products", lazy: lazyRoute(() => import("./components/Admin/AllProducts/AllAdminProducts") ) },
-              { path: "admin/orders", lazy: lazyRoute(() => import("./components/Admin/AllOrders/AllAdminOrders") ) },
-              { path: "admin/users", lazy: lazyRoute(() => import("./components/Admin/AllUsers/AllAdminUsers") ) },
-              { path: "admin/coupons", lazy: lazyRoute(() => import("./components/Admin/AllCoupons/AllAdminCoupons") ) },
-              { path: "admin/coupon/new", lazy: lazyRoute(() => import("./components/Admin/AllCoupons/CreateCoupon") ) },
-              { path: "admin/coupon/update/:id", lazy: lazyRoute(() => import("./components/Admin/AllCoupons/UpdateCoupon") ) },
-              { path: "admin/product/new", lazy: lazyRoute(() => import("./components/Admin/AllProducts/CreateProduct") ) },
-              { path: "admin/product/update/:id", lazy: lazyRoute(() => import("./components/Admin/AllProducts/UpdateProduct") ) },
-              { path: "admin/user/update/:id", lazy: lazyRoute(() => import("./components/Admin/AllUsers/UpdateUser") ) },
-              { path: "admin/order/update/:id", lazy: lazyRoute(() => import("./components/Admin/AllOrders/UpdateOrder") ) },
+              { path: "dashboard", lazy: lazyRoute(() => import("./components/Admin/DashBoard")) },
+              {
+                path: "admin/products",
+                lazy: lazyRoute(() => import("./components/Admin/AllProducts/AllAdminProducts")),
+              },
+              {
+                path: "admin/orders",
+                lazy: lazyRoute(() => import("./components/Admin/AllOrders/AllAdminOrders")),
+              },
+              {
+                path: "admin/users",
+                lazy: lazyRoute(() => import("./components/Admin/AllUsers/AllAdminUsers")),
+              },
+              {
+                path: "admin/coupons",
+                lazy: lazyRoute(() => import("./components/Admin/AllCoupons/AllAdminCoupons")),
+              },
+              {
+                path: "admin/coupon/new",
+                lazy: lazyRoute(() => import("./components/Admin/AllCoupons/CreateCoupon")),
+              },
+              {
+                path: "admin/coupon/update/:id",
+                lazy: lazyRoute(() => import("./components/Admin/AllCoupons/UpdateCoupon")),
+              },
+              {
+                path: "admin/product/new",
+                lazy: lazyRoute(() => import("./components/Admin/AllProducts/CreateProduct")),
+              },
+              {
+                path: "admin/product/update/:id",
+                lazy: lazyRoute(() => import("./components/Admin/AllProducts/UpdateProduct")),
+              },
+              {
+                path: "admin/user/update/:id",
+                lazy: lazyRoute(() => import("./components/Admin/AllUsers/UpdateUser")),
+              },
+              {
+                path: "admin/order/update/:id",
+                lazy: lazyRoute(() => import("./components/Admin/AllOrders/UpdateOrder")),
+              },
             ],
           },
         ],
       },
-      { path: "password/reset/:token", lazy: lazyRoute(() => import("./components/Account/ResetPassword") ) },
-      { path: "notfound", lazy: lazyRoute(() => import("./components/NotFound") ) },
+      {
+        path: "password/reset/:token",
+        lazy: lazyRoute(() => import("./components/Account/ResetPassword")),
+      },
+      { path: "notfound", lazy: lazyRoute(() => import("./components/NotFound")) },
       { path: "*", element: <Navigate to="/notfound" replace /> },
     ],
   },
@@ -153,33 +194,33 @@ function RootLayout() {
             <ThemeProvider theme={theme}>
               <TokenCSS />
               <Header />
-          {/* `root` registers Lenis on the global store so `useLenis()`
+              {/* `root` registers Lenis on the global store so `useLenis()`
               works anywhere without prop drilling, AND renders children
               directly (no wrapper div) so Lenis uses the default
               wrapper=window. Lenis drives window.scrollY natively, so
               existing window.scrollY listeners (useHeaderScroll) keep
               working. */}
-          <ReactLenis root options={lenisOptions}>
-            <main
-              id="main"
-              tabIndex={-1}
-              style={{ paddingTop: "var(--t-headerHeight)", outline: "none" }}
-            >
-              <Suspense fallback={<PageLoader />}>
-                <Outlet />
-              </Suspense>
-            </main>
-          </ReactLenis>
-          <Footer />
-          <ToastHost />
-          <ScrollProgress />
-          <ScrollToTopButton />
-          <MiniCartDrawer />
-          <SearchOverlay />
-        </ThemeProvider>
-      </div>
-    </CurrencyProvider>
-    </SearchOverlayProvider>
+              <ReactLenis root options={lenisOptions}>
+                <main
+                  id="main"
+                  tabIndex={-1}
+                  style={{ paddingTop: "var(--t-headerHeight)", outline: "none" }}
+                >
+                  <Suspense fallback={<PageLoader />}>
+                    <Outlet />
+                  </Suspense>
+                </main>
+              </ReactLenis>
+              <Footer />
+              <ToastHost />
+              <ScrollProgress />
+              <ScrollToTopButton />
+              <MiniCartDrawer />
+              <SearchOverlay />
+            </ThemeProvider>
+          </div>
+        </CurrencyProvider>
+      </SearchOverlayProvider>
     </MiniCartProvider>
   );
 }
@@ -206,7 +247,6 @@ function AdminLayout() {
     </AdminRoute>
   );
 }
-
 
 function App() {
   const dispatch = useDispatch();

@@ -53,6 +53,7 @@ mern-ecommerce/
 ## Key API Endpoints
 
 ### Authentication
+
 - `POST /api/v1/register` - User registration
 - `POST /api/v1/login` - User login (rate-limited: 20 req/15 min)
 - `GET /api/v1/logout` - User logout
@@ -62,6 +63,7 @@ mern-ecommerce/
 - `PUT /api/v1/password/reset/:token` - Reset password
 
 ### Products
+
 - `GET /api/v1/products` - List products (paginated, cached)
 - `GET /api/v1/products/categories` - Get active categories (cached)
 - `GET /api/v1/product/:id` - Get product details (cached)
@@ -71,6 +73,7 @@ mern-ecommerce/
 - `PUT /api/v1/review` - Add/update review
 
 ### Orders
+
 - `POST /api/v1/order/new` - Create order (with transaction)
 - `GET /api/v1/order/:id` - Get order details
 - `GET /api/v1/orders/me` - Get user's orders (paginated)
@@ -79,6 +82,7 @@ mern-ecommerce/
 - `DELETE /api/v1/admin/order/:id` - Delete order (admin)
 
 ### Payments
+
 - `POST /api/v1/payment/process` - Process payment (Stripe). Body is `{ orderItems: [{ product, quantity }] }` — amount is computed server-side from authoritative DB prices. Legacy bodies of `{ amount }` are rejected with 400.
 - `GET /api/v1/getstripeapikey` - Get Stripe publishable key
 - `POST /api/v1/payment/webhook` - Stripe webhook (HMAC-signed raw body; signature verification enforced).
@@ -217,7 +221,7 @@ async function updateStock(id, quantity) {
 ```javascript
 // Use lean() and select() for better performance
 const products = await Product.find()
-  .select('name price ratings images')
+  .select("name price ratings images")
   .lean()
   .skip(skip)
   .limit(limit)
@@ -247,6 +251,7 @@ const products = await Product.find()
 ## Important Files
 
 ### Configuration
+
 - `package.json` - Dependencies and scripts
 - `eslint.config.js` - ESLint configuration
 - `.prettierrc` - Prettier configuration
@@ -255,6 +260,7 @@ const products = await Product.find()
 - `Procfile` - Heroku deployment configuration
 
 ### Backend
+
 - `backend/app.js` - Express app configuration
 - `backend/server.js` - Server entry point
 - `backend/middleware/auth.js` - Authentication middleware
@@ -266,6 +272,7 @@ const products = await Product.find()
 - `backend/utils/transaction.js` - Transaction utilities
 
 ### Documentation
+
 - `docs/reports/CODEBASE_ANALYSIS_REPORT.md` - Codebase analysis report
 - `docs/guides/QUICK_REFERENCE.md` - Quick start guide
 
@@ -326,21 +333,25 @@ Similar to Render, use the Procfile for deployment.
 ## Common Issues
 
 ### MongoDB Connection Issues
+
 - Ensure `DB_URI` is correctly set
 - Check IP whitelist in MongoDB Atlas
 - Verify connection string format
 
 ### Cloudinary Upload Issues
+
 - Ensure API credentials are correct
 - Check folder permissions
 - Verify image format and size
 
 ### Test Failures
+
 - Ensure `mongodb-memory-server` is installed
 - Check that all mocks are properly configured
 - Verify test environment variables
 
 ### Rate Limiting Issues
+
 - Adjust rate limits in `backend/app.js`
 - Check `trust proxy` setting
 - Verify client IP forwarding
@@ -348,18 +359,22 @@ Similar to Render, use the Procfile for deployment.
 ## Performance Optimization
 
 ### Database Indexes
+
 All models have indexes for frequently queried fields:
+
 - User: email (unique), createdAt
 - Product: category, createdAt, full-text search, ratings, price
 - Order: user, createdAt, orderStatus, compound (user + createdAt)
 
 ### Caching
+
 - Product listings: 5 minutes
 - Product details: 5 minutes
 - Categories: 10 minutes
 - Cache is invalidated on product modifications
 
 ### Query Optimization
+
 - Use `lean()` for read-only queries
 - Use `select()` to limit returned fields
 - Use parallel queries with `Promise.all()`
@@ -368,9 +383,9 @@ All models have indexes for frequently queried fields:
 ## Contributing
 
 1. Ensure all tests pass
-3. Follow code conventions
-4. Add tests for new features
-5. Update documentation
+2. Follow code conventions
+3. Add tests for new features
+4. Update documentation
 
 ## Getting Help
 
@@ -394,6 +409,7 @@ All models have indexes for frequently queried fields:
 ## UX Features Shipped (2026-07-30 → 2026-08-03)
 
 ### Smooth scroll UX (Lenis)
+
 - App-wide smooth scroll via `<ReactLenis root>` in `App.jsx` RootLayout
 - 1.2s exponential easing, `lerp: 0` under `prefers-reduced-motion`
 - Page scroll resets to top on every route change (`useScrollResetOnRouteChange`)
@@ -401,42 +417,50 @@ All models have indexes for frequently queried fields:
 - Anchor links (`useScrollToAnchor`) account for sticky header height (+ CheckoutPage uses `-126` for sticky stepper)
 
 ### Drawers / overlays
+
 - `MiniCartDrawer` — opens from header cart icon (desktop + mobile drawer) and on add-to-cart from PLP/PDP/QuickView
 - `SearchOverlay` — fullscreen overlay, 250ms debounced typeahead against `/api/v1/products?keyword=`, top 6 results
 - Mobile PLP filter drawer — bottom-sheet, plain `Drawer` (NOT `SwipeableDrawer` — touch-event interception blocks scroll)
 - `ScrollTopButton` — fading Fab at bottom-right past 600px; `ScrollProgress` — 2px top bar driven by `lenis.progress`
 
 ### Animations (motion)
+
 - Hero — 5-element staggered entry on mount
 - CategoryGrid + ProductSection — `whileInView` stagger via `staggerChildren` + child variants
 - `MotionDisclosure` primitive — drop-in for `Disclosure` with `AnimatePresence` height animation; used on PDP for Materials/Care/Shipping
 - `motion` auto-honors `prefers-reduced-motion`
 
 ### Loading / skeleton
+
 - PDP — full skeleton layout mirroring image/info columns (no CLS)
 - PLP — 8-card grid skeleton + filter rail skeleton
 
 ### A11y
+
 - All overlay `paper` props carry `aria-label`
 - Filter button: descriptive text content
 - Dialog/drawer focus handled by MUI `Modal` (no manual focus trap needed)
 - `ScrollProgress` is `aria-hidden`; `ScrollToTopButton` toggles `tabIndex` based on visibility
 
 ### Behavioral fixes
+
 - `ProductCard` add-to-cart: now reads existing qty and dispatches `existingQty + 1` (previously always sent `1`, so repeat clicks overwrote instead of incrementing)
 - `CheckoutPage` step scroll: `scrollIntoView` → `useScrollToAnchor(-126)` (Lenis + stepper offset)
 - `lenis/react` `root="asChild"` is WRONG — `root={true}` (bare boolean) is the no-wrapper variant (docs/source mismatch)
 
 ### E2E coverage
+
 - `e2e/newFeatures.spec.js` — covers mini-cart, scroll-to-top, scroll progress, PDP jump pills, mobile filter drawer, loading skeletons
 
 ### Frontend hooks inventory (utils/)
+
 - `lenis.js` — `useLenisOptions`, `useLenisStop`, `useScrollResetOnRouteChange`, `useScrollToAnchor`
 - `useDebounce.js` — generic debounce
 - `miniCartContext.jsx` — `useMiniCart`, `MiniCartProvider`
 - `searchOverlayContext.jsx` — `useSearchOverlay`, `SearchOverlayProvider`
 
 ### Performance
+
 - Cloudinary preconnect in `index.html`
 - All below-fold images have `loading="lazy"`; PDP main image is `loading="eager"` (intentional)
 - Routes lazy-loaded via RR v7 `lazy:`; admin Chart.js bundle is its own chunk

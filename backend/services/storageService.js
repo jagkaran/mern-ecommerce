@@ -4,13 +4,13 @@ const { fileTypeFromBuffer } = require("file-type");
 
 // Allowed MIME types for product images
 const ALLOWED_IMAGE_TYPES = new Set([
-  'image/jpeg',
-  'image/jpg',
-  'image/png',
-  'image/webp',
-  'image/avif',
-  'image/tiff',
-  'image/gif'
+  "image/jpeg",
+  "image/jpg",
+  "image/png",
+  "image/webp",
+  "image/avif",
+  "image/tiff",
+  "image/gif",
 ]);
 
 // Maximum image file size (10MB)
@@ -32,7 +32,9 @@ class StorageService {
     }
     const type = await fileTypeFromBuffer(buffer);
     if (!type || !ALLOWED_IMAGE_TYPES.has(type.mime)) {
-      throw new Error(`Invalid image type: only ${Array.from(ALLOWED_IMAGE_TYPES).join(', ')} allowed`);
+      throw new Error(
+        `Invalid image type: only ${Array.from(ALLOWED_IMAGE_TYPES).join(", ")} allowed`
+      );
     }
     return type.mime;
   }

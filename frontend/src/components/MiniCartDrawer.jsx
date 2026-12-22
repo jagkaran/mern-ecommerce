@@ -1,11 +1,6 @@
 import { Link } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
-import {
-  SwipeableDrawer,
-  Box,
-  IconButton,
-  Divider,
-} from "@mui/material";
+import { SwipeableDrawer, Box, IconButton, Divider } from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
 import { useCurrency } from "../utils/currencyContext";
 import { useLenisStop } from "../utils/lenis";
@@ -37,8 +32,7 @@ export default function MiniCartDrawer() {
 
   const totalCount = cartItems.reduce((a, i) => a + i.quantity, 0);
   const subtotal = cartItems.reduce((a, i) => a + i.quantity * i.price, 0);
-  const discount =
-    coupon?.discountType === "freeShipping" ? null : (coupon?.discountAmount ?? 0);
+  const discount = coupon?.discountType === "freeShipping" ? null : (coupon?.discountAmount ?? 0);
   const grandTotal = Math.max(0, subtotal - (discount ?? 0));
 
   const handleQty = (item, next) => {
@@ -161,7 +155,12 @@ export default function MiniCartDrawer() {
                       alt={item.name}
                       src={item.image}
                       loading="lazy"
-                      style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+                      style={{
+                        width: "100%",
+                        height: "100%",
+                        objectFit: "cover",
+                        display: "block",
+                      }}
                     />
                   ) : null}
                 </Link>
@@ -263,20 +262,10 @@ export default function MiniCartDrawer() {
               Shipping calculated at checkout.
             </BodyText>
             <Box sx={{ display: "flex", gap: 1 }}>
-              <GhostBtn
-                component={Link}
-                to="/cart"
-                onClick={closeCart}
-                sx={{ flex: 1 }}
-              >
+              <GhostBtn component={Link} to="/cart" onClick={closeCart} sx={{ flex: 1 }}>
                 View bag
               </GhostBtn>
-              <PrimaryBtn
-                component={Link}
-                to="/checkout"
-                onClick={closeCart}
-                sx={{ flex: 1 }}
-              >
+              <PrimaryBtn component={Link} to="/checkout" onClick={closeCart} sx={{ flex: 1 }}>
                 Checkout
               </PrimaryBtn>
             </Box>

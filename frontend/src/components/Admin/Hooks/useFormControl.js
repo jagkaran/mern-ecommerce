@@ -18,22 +18,16 @@ export const useFormControls = () => {
   const validate = (fieldValues = values) => {
     // this function will check if the form values are valid
     let temp = { ...errors };
-    if ("name" in fieldValues)
-      temp.name = fieldValues.name ? "" : "Product name is required.";
+    if ("name" in fieldValues) temp.name = fieldValues.name ? "" : "Product name is required.";
 
-    if ("price" in fieldValues)
-      temp.price = fieldValues.price ? "" : "Product price is required.";
+    if ("price" in fieldValues) temp.price = fieldValues.price ? "" : "Product price is required.";
 
     if ("description" in fieldValues)
-      temp.description = fieldValues.description
-        ? ""
-        : "Product description is required.";
+      temp.description = fieldValues.description ? "" : "Product description is required.";
 
     if ("category" in fieldValues)
-      temp.category =
-        fieldValues.category.length !== 0 ? "" : "Please select a category.";
-    if ("stock" in fieldValues)
-      temp.stock = fieldValues.stock ? "" : "Product stock is required.";
+      temp.category = fieldValues.category.length !== 0 ? "" : "Please select a category.";
+    if ("stock" in fieldValues) temp.stock = fieldValues.stock ? "" : "Product stock is required.";
 
     setErrors({
       ...temp,

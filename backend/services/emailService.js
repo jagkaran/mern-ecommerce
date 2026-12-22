@@ -39,9 +39,7 @@ class EmailService {
     const subject = `Order #${order._id} confirmed — thanks for shopping with us`;
     // CTA links to the frontend OrderDetails route (/order/:id). Skip the
     // button entirely if CLIENT_URL isn't set so we never link to a 404.
-    const orderUrl = process.env.CLIENT_URL
-      ? `${process.env.CLIENT_URL}/order/${order._id}`
-      : null;
+    const orderUrl = process.env.CLIENT_URL ? `${process.env.CLIENT_URL}/order/${order._id}` : null;
     const html = orderConfirmationHtml({ name, order, currency, orderUrl });
     const message = orderConfirmationText({ name, order, currency, orderUrl });
     try {

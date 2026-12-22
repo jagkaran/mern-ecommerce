@@ -21,7 +21,10 @@ const USER_PASS = process.env.TEST_USER_PASS || "User@1234";
 // user session, which silently short-circuits /signin. Drop it so the next
 // login actually happens as the requested user.
 async function signOut(page) {
-  await page.context().clearCookies().catch(() => {});
+  await page
+    .context()
+    .clearCookies()
+    .catch(() => {});
   await page
     .evaluate(() => {
       localStorage.clear();

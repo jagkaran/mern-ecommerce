@@ -16,7 +16,14 @@ function AllOrders({ allOrders }) {
           }}
         >
           <div>
-            <BodyText small style={{ color: "var(--t-neutral-400)", textTransform: "uppercase", letterSpacing: "0.08em" }}>
+            <BodyText
+              small
+              style={{
+                color: "var(--t-neutral-400)",
+                textTransform: "uppercase",
+                letterSpacing: "0.08em",
+              }}
+            >
               Orders
             </BodyText>
             <Headline level="3xl" style={{ fontSize: "var(--t-fontSize-3xl)" }}>

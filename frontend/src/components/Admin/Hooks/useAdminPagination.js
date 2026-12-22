@@ -10,8 +10,8 @@ import { useState, useMemo } from "react";
 export const PER_PAGE_OPTIONS = [10, 25, 50];
 
 export default function useAdminPagination(items = [], defaultPerPage = 10) {
-  const [page, setPage]         = useState(1);
-  const [perPage, setPerPage]   = useState(defaultPerPage);
+  const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = useState(defaultPerPage);
 
   const totalPages = Math.max(1, Math.ceil(items.length / perPage));
 

@@ -5,9 +5,8 @@
  */
 function recalculateRatings(reviews) {
   const numOfReviews = reviews.length;
-  const ratings = numOfReviews === 0
-    ? 0
-    : reviews.reduce((sum, r) => sum + r.rating, 0) / numOfReviews;
+  const ratings =
+    numOfReviews === 0 ? 0 : reviews.reduce((sum, r) => sum + r.rating, 0) / numOfReviews;
   return { ratings, numOfReviews };
 }
 
@@ -31,11 +30,7 @@ function productWithReviews() {
       $addFields: {
         numOfReviews: { $size: "$reviews" },
         ratings: {
-          $cond: [
-            { $eq: [{ $size: "$reviews" }, 0] },
-            0,
-            { $avg: "$reviews.rating" },
-          ],
+          $cond: [{ $eq: [{ $size: "$reviews" }, 0] }, 0, { $avg: "$reviews.rating" }],
         },
       },
     },

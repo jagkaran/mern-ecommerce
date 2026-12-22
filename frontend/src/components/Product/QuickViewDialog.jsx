@@ -1,26 +1,16 @@
-import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { useDispatch, useSelector } from 'react-redux';
-import {
-  Dialog,
-  DialogContent,
-  IconButton,
-  Rating,
-  Box,
-  CircularProgress,
-} from '@mui/material';
-import CloseIcon from '@mui/icons-material/Close';
-import AddShoppingCartIcon from '@mui/icons-material/AddShoppingCart';
-import { useCurrency } from '../../utils/currencyContext';
-import { useMiniCart } from '../../utils/miniCartContext';
-import { useToast } from '../../hooks/useToast';
-import { useLenisStop } from '../../utils/lenis';
-import { cld, srcset } from '../../utils/cloudinary';
-import {
-  clearErrors,
-  getProductDetails,
-} from '../../actions/productAction';
-import { addItemsToCart } from '../../actions/cartAction';
+import React, { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { useDispatch, useSelector } from "react-redux";
+import { Dialog, DialogContent, IconButton, Rating, Box, CircularProgress } from "@mui/material";
+import CloseIcon from "@mui/icons-material/Close";
+import AddShoppingCartIcon from "@mui/icons-material/AddShoppingCart";
+import { useCurrency } from "../../utils/currencyContext";
+import { useMiniCart } from "../../utils/miniCartContext";
+import { useToast } from "../../hooks/useToast";
+import { useLenisStop } from "../../utils/lenis";
+import { cld, srcset } from "../../utils/cloudinary";
+import { clearErrors, getProductDetails } from "../../actions/productAction";
+import { addItemsToCart } from "../../actions/cartAction";
 import {
   Headline,
   BodyText,
@@ -29,7 +19,7 @@ import {
   Badge,
   PrimaryBtn,
   SecondaryBtn,
-} from '../../design/primitives';
+} from "../../design/primitives";
 
 // Quick-view modal — essentials only: image, name, price, variations, qty,
 // Add to Cart, View Full Details link. Reuses /api/v1/product/:id so the
@@ -44,9 +34,7 @@ function QuickViewDialog({ open, productId, onClose }) {
   const [quantity, setQuantity] = useState(1);
   const [imgIdx, setImgIdx] = useState(0);
 
-  const { product, loading, error } = useSelector(
-    (state) => state.productDetails
-  );
+  const { product, loading, error } = useSelector((state) => state.productDetails);
 
   // ponytail: refetch on open, not on mount — modal sits dormant until clicked.
   useEffect(() => {
@@ -70,8 +58,7 @@ function QuickViewDialog({ open, productId, onClose }) {
   };
 
   const images = product?.images || [];
-  const colors =
-    product?.colors || (product?.color ? [product.color] : []);
+  const colors = product?.colors || (product?.color ? [product.color] : []);
   const oos = !product || product.stock === 0;
 
   return (
@@ -81,26 +68,28 @@ function QuickViewDialog({ open, productId, onClose }) {
       maxWidth="md"
       fullWidth
       aria-labelledby="quickview-title"
-      slotProps={{ paper: {
-        sx: {
-          borderRadius: 'var(--t-border-radius-md)',
-          backgroundColor: 'var(--t-neutral-50)',
-          overflow: 'hidden',
-          maxHeight: { xs: '90vh', md: '85vh' },
+      slotProps={{
+        paper: {
+          sx: {
+            borderRadius: "var(--t-border-radius-md)",
+            backgroundColor: "var(--t-neutral-50)",
+            overflow: "hidden",
+            maxHeight: { xs: "90vh", md: "85vh" },
+          },
         },
-      } }}
+      }}
     >
       <IconButton
         onClick={onClose}
         aria-label="Close quick view"
         sx={{
-          position: 'absolute',
+          position: "absolute",
           top: 8,
           right: 8,
           zIndex: 2,
-          color: 'var(--t-neutral-700)',
-          backgroundColor: 'rgba(255,255,255,0.9)',
-          '&:hover': { backgroundColor: '#FFF' },
+          color: "var(--t-neutral-700)",
+          backgroundColor: "rgba(255,255,255,0.9)",
+          "&:hover": { backgroundColor: "#FFF" },
         }}
       >
         <CloseIcon />
@@ -109,31 +98,31 @@ function QuickViewDialog({ open, productId, onClose }) {
       {loading || !product ? (
         <Box
           sx={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
             minHeight: 320,
           }}
         >
-          <CircularProgress sx={{ color: 'var(--t-primary-600)' }} />
+          <CircularProgress sx={{ color: "var(--t-primary-600)" }} />
         </Box>
       ) : (
         <DialogContent
           sx={{
             p: 0,
-            display: 'grid',
-            gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' },
+            display: "grid",
+            gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" },
             gap: 0,
           }}
         >
           {/* Media column */}
           <Box
             sx={{
-              backgroundColor: 'var(--t-neutral-100)',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
+              backgroundColor: "var(--t-neutral-100)",
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              justifyContent: "center",
               p: { xs: 2, md: 4 },
               minHeight: { xs: 240, md: 420 },
             }}
@@ -147,20 +136,20 @@ function QuickViewDialog({ open, productId, onClose }) {
                 loading="lazy"
                 decoding="async"
                 style={{
-                  maxWidth: '100%',
+                  maxWidth: "100%",
                   maxHeight: 360,
-                  objectFit: 'contain',
+                  objectFit: "contain",
                 }}
               />
             )}
             {images.length > 1 && (
               <Box
                 sx={{
-                  display: 'flex',
+                  display: "flex",
                   gap: 1,
                   mt: 2,
-                  flexWrap: 'wrap',
-                  justifyContent: 'center',
+                  flexWrap: "wrap",
+                  justifyContent: "center",
                 }}
               >
                 {images.slice(0, 4).map((img, i) => (
@@ -175,13 +164,13 @@ function QuickViewDialog({ open, productId, onClose }) {
                       height: 48,
                       border:
                         i === imgIdx
-                          ? '2px solid var(--t-primary-600)'
-                          : '1px solid var(--t-neutral-200)',
-                      borderRadius: 'var(--t-border-radius-sm)',
+                          ? "2px solid var(--t-primary-600)"
+                          : "1px solid var(--t-neutral-200)",
+                      borderRadius: "var(--t-border-radius-sm)",
                       padding: 0,
-                      background: '#FFF',
-                      cursor: 'pointer',
-                      overflow: 'hidden',
+                      background: "#FFF",
+                      cursor: "pointer",
+                      overflow: "hidden",
                     }}
                   >
                     <img
@@ -189,9 +178,9 @@ function QuickViewDialog({ open, productId, onClose }) {
                       alt=""
                       loading="lazy"
                       style={{
-                        width: '100%',
-                        height: '100%',
-                        objectFit: 'cover',
+                        width: "100%",
+                        height: "100%",
+                        objectFit: "cover",
                       }}
                     />
                   </button>
@@ -203,46 +192,43 @@ function QuickViewDialog({ open, productId, onClose }) {
           {/* Info column */}
           <Box
             sx={{
-              display: 'flex',
-              flexDirection: 'column',
+              display: "flex",
+              flexDirection: "column",
               gap: 2,
               p: { xs: 3, md: 4 },
-              overflowY: 'auto',
+              overflowY: "auto",
             }}
           >
             {product.category && (
-              <Overline sx={{ color: 'var(--t-neutral-500)' }}>
-                {product.category}
-              </Overline>
+              <Overline sx={{ color: "var(--t-neutral-500)" }}>{product.category}</Overline>
             )}
 
             <Headline
               id="quickview-title"
               level="2xl"
-              sx={{ fontFamily: 'var(--t-fontFamily-display)' }}
+              sx={{ fontFamily: "var(--t-fontFamily-display)" }}
             >
               {product.name}
             </Headline>
 
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
               <Rating
                 value={product.ratings || 0}
                 precision={0.5}
                 readOnly
                 size="small"
-                sx={{ color: 'var(--t-primary-600)' }}
+                sx={{ color: "var(--t-primary-600)" }}
               />
-              <BodyText small sx={{ color: 'var(--t-neutral-600)' }}>
-                {product.numOfReviews || 0}{' '}
-                {product.numOfReviews === 1 ? 'Review' : 'Reviews'}
+              <BodyText small sx={{ color: "var(--t-neutral-600)" }}>
+                {product.numOfReviews || 0} {product.numOfReviews === 1 ? "Review" : "Reviews"}
               </BodyText>
             </Box>
 
             <Headline
               level="xl"
               sx={{
-                fontFamily: 'var(--t-fontFamily-display)',
-                color: 'var(--t-neutral-900)',
+                fontFamily: "var(--t-fontFamily-display)",
+                color: "var(--t-neutral-900)",
               }}
             >
               {fmt(product.price)}
@@ -251,12 +237,12 @@ function QuickViewDialog({ open, productId, onClose }) {
             {product.description && (
               <BodyText
                 sx={{
-                  color: 'var(--t-neutral-700)',
+                  color: "var(--t-neutral-700)",
                   lineHeight: 1.6,
-                  display: '-webkit-box',
+                  display: "-webkit-box",
                   WebkitLineClamp: 3,
-                  WebkitBoxOrient: 'vertical',
-                  overflow: 'hidden',
+                  WebkitBoxOrient: "vertical",
+                  overflow: "hidden",
                 }}
               >
                 {product.description}
@@ -269,17 +255,17 @@ function QuickViewDialog({ open, productId, onClose }) {
                 <BodyText
                   small
                   sx={{
-                    color: 'var(--t-neutral-600)',
+                    color: "var(--t-neutral-600)",
                     mb: 1,
-                    letterSpacing: '0.04em',
-                    textTransform: 'uppercase',
-                    fontSize: 'var(--t-fontSize-xs)',
+                    letterSpacing: "0.04em",
+                    textTransform: "uppercase",
+                    fontSize: "var(--t-fontSize-xs)",
                     fontWeight: 500,
                   }}
                 >
                   Colour
                 </BodyText>
-                <Box sx={{ display: 'flex', gap: 1 }}>
+                <Box sx={{ display: "flex", gap: 1 }}>
                   {colors.slice(0, 6).map((c, i) => (
                     <span
                       key={i}
@@ -287,9 +273,9 @@ function QuickViewDialog({ open, productId, onClose }) {
                       style={{
                         width: 22,
                         height: 22,
-                        borderRadius: '50%',
+                        borderRadius: "50%",
                         backgroundColor: c.hex || c,
-                        border: '1px solid var(--t-neutral-300)',
+                        border: "1px solid var(--t-neutral-300)",
                       }}
                     />
                   ))}
@@ -298,14 +284,14 @@ function QuickViewDialog({ open, productId, onClose }) {
             )}
 
             {!oos && (
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+              <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
                 <BodyText
                   small
                   sx={{
-                    color: 'var(--t-neutral-600)',
-                    letterSpacing: '0.04em',
-                    textTransform: 'uppercase',
-                    fontSize: 'var(--t-fontSize-xs)',
+                    color: "var(--t-neutral-600)",
+                    letterSpacing: "0.04em",
+                    textTransform: "uppercase",
+                    fontSize: "var(--t-fontSize-xs)",
                     fontWeight: 500,
                   }}
                 >
@@ -321,12 +307,10 @@ function QuickViewDialog({ open, productId, onClose }) {
               </Box>
             )}
 
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-              <Badge variant={oos ? 'error' : 'success'}>
-                {oos ? 'Out of Stock' : 'In Stock'}
-              </Badge>
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
+              <Badge variant={oos ? "error" : "success"}>{oos ? "Out of Stock" : "In Stock"}</Badge>
               {!oos && product.stock <= 3 && (
-                <BodyText small sx={{ color: 'var(--t-neutral-600)' }}>
+                <BodyText small sx={{ color: "var(--t-neutral-600)" }}>
                   Only {product.stock} left
                 </BodyText>
               )}
@@ -338,14 +322,14 @@ function QuickViewDialog({ open, productId, onClose }) {
               startIcon={<AddShoppingCartIcon />}
               sx={{ mt: 1 }}
             >
-              {oos ? 'Out of Stock' : 'Add to Cart'}
+              {oos ? "Out of Stock" : "Add to Cart"}
             </PrimaryBtn>
 
             <SecondaryBtn
               component={Link}
               to={`/product/${product._id}`}
               onClick={onClose}
-              sx={{ alignSelf: 'flex-start' }}
+              sx={{ alignSelf: "flex-start" }}
             >
               View Full Details
             </SecondaryBtn>

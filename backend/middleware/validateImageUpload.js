@@ -16,8 +16,8 @@ const ALLOWED_MIME_TYPES = new Set([
 // base64-decoded binary). We only need the first 4 bytes.
 const MAGIC_BYTES = [
   { mime: "image/jpeg", bytes: [0xff, 0xd8, 0xff] },
-  { mime: "image/png",  bytes: [0x89, 0x50, 0x4e, 0x47] },
-  { mime: "image/gif",  bytes: [0x47, 0x49, 0x46] },
+  { mime: "image/png", bytes: [0x89, 0x50, 0x4e, 0x47] },
+  { mime: "image/gif", bytes: [0x47, 0x49, 0x46] },
   { mime: "image/webp", bytes: [0x52, 0x49, 0x46, 0x46] }, // RIFF header
 ];
 
@@ -46,9 +46,7 @@ function validateDataUri(dataUri) {
     return "Image data is not valid base64.";
   }
 
-  const sig = MAGIC_BYTES.find((s) =>
-    s.bytes.every((byte, i) => binary[i] === byte)
-  );
+  const sig = MAGIC_BYTES.find((s) => s.bytes.every((byte, i) => binary[i] === byte));
 
   if (!sig) return "Image binary signature does not match a recognised image format.";
 

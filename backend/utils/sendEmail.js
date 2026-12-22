@@ -25,9 +25,7 @@ const sendEmail = async (options) => {
 
   const oauth = await gmailOAuth.getAccessToken();
   if (!oauth) {
-    throw new Error(
-      "Gmail OAuth not configured. Run: node backend/scripts/gmail-oauth-setup.js"
-    );
+    throw new Error("Gmail OAuth not configured. Run: node backend/scripts/gmail-oauth-setup.js");
   }
   try {
     const result = await gmailOAuth.sendViaGmailApi({
@@ -39,14 +37,10 @@ const sendEmail = async (options) => {
       text: message,
       html,
     });
-    require("./logger").info(
-      `Email sent via Gmail API to ${email} (id=${result.id})`
-    );
+    require("./logger").info(`Email sent via Gmail API to ${email} (id=${result.id})`);
     return result;
   } catch (err) {
-    require("./logger").error(
-      `Gmail API send failed for ${email}: ${err.message}`
-    );
+    require("./logger").error(`Gmail API send failed for ${email}: ${err.message}`);
     throw err;
   }
 };

@@ -1,18 +1,18 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Rating } from '@mui/material';
-import FavoriteBorderIcon from '@mui/icons-material/FavoriteBorder';
-import FavoriteIcon from '@mui/icons-material/Favorite';
-import ShoppingCartIcon from '@mui/icons-material/ShoppingCartOutlined';
-import CheckIcon from '@mui/icons-material/Check';
-import { useCurrency } from '../../utils/currencyContext';
-import { useWishlist } from '../../hooks/useWishlist';
-import { Badge } from '../../design/primitives';
-import { cld, srcset } from '../../utils/cloudinary';
-import { useDispatch, useSelector } from 'react-redux';
-import { useToast } from '../../hooks/useToast';
-import { useMiniCart } from '../../utils/miniCartContext';
-import { addItemsToCart } from '../../actions/cartAction';
+import React, { useState } from "react";
+import { Link } from "react-router-dom";
+import { Rating } from "@mui/material";
+import FavoriteBorderIcon from "@mui/icons-material/FavoriteBorder";
+import FavoriteIcon from "@mui/icons-material/Favorite";
+import ShoppingCartIcon from "@mui/icons-material/ShoppingCartOutlined";
+import CheckIcon from "@mui/icons-material/Check";
+import { useCurrency } from "../../utils/currencyContext";
+import { useWishlist } from "../../hooks/useWishlist";
+import { Badge } from "../../design/primitives";
+import { cld, srcset } from "../../utils/cloudinary";
+import { useDispatch, useSelector } from "react-redux";
+import { useToast } from "../../hooks/useToast";
+import { useMiniCart } from "../../utils/miniCartContext";
+import { addItemsToCart } from "../../actions/cartAction";
 
 /**
  * ProductCard — Adidas-inspired design.
@@ -47,19 +47,19 @@ function ProductCard({
   const [added, setAdded] = useState(false);
 
   // State for wishlist button background (replaces inline style mutation)
-  const [wishBtnBg, setWishBtnBg] = useState(wished ? 'rgba(255,255,255,0.95)' : 'rgba(255,255,255,0.85)');
+  const [wishBtnBg, setWishBtnBg] = useState(
+    wished ? "rgba(255,255,255,0.95)" : "rgba(255,255,255,0.85)"
+  );
 
   // State for add-to-cart button background
-  const [cartBtnBg, setCartBtnBg] = useState('rgba(255,255,255,0.85)');
+  const [cartBtnBg, setCartBtnBg] = useState("rgba(255,255,255,0.85)");
 
   const dispatch = useDispatch();
   const toast = useToast();
   const { openCart } = useMiniCart();
 
   // Read current qty so AddToCart dispatches the NEW total (reducer replaces, not increments)
-  const existing = useSelector((s) =>
-    s.cart.cartItems.find((i) => i.product === productId)
-  );
+  const existing = useSelector((s) => s.cart.cartItems.find((i) => i.product === productId));
 
   const primary = images?.[0]?.url;
   const secondary = images?.[1]?.url;
@@ -71,10 +71,10 @@ function ProductCard({
     e.preventDefault();
     e.stopPropagation();
     setWishAnim(true);
-    setWishBtnBg(wished ? 'rgba(255,255,255,0.95)' : 'rgba(255,255,255,0.95)');
+    setWishBtnBg(wished ? "rgba(255,255,255,0.95)" : "rgba(255,255,255,0.95)");
     setTimeout(() => {
       setWishAnim(false);
-      setWishBtnBg(wished ? 'rgba(255,255,255,0.95)' : 'rgba(255,255,255,0.85)');
+      setWishBtnBg(wished ? "rgba(255,255,255,0.95)" : "rgba(255,255,255,0.85)");
     }, 320);
     toggle(productId);
   };
@@ -85,23 +85,23 @@ function ProductCard({
     if (oos) return;
     const nextQty = (existing?.quantity || 0) + 1;
     dispatch(addItemsToCart(productId, nextQty));
-    toast.success('Added to cart');
+    toast.success("Added to cart");
     openCart();
     setAdded(true);
-    setCartBtnBg('rgba(255,255,255,0.95)');
+    setCartBtnBg("rgba(255,255,255,0.95)");
     setTimeout(() => {
       setAdded(false);
-      setCartBtnBg('rgba(255,255,255,0.85)');
+      setCartBtnBg("rgba(255,255,255,0.85)");
     }, 1200);
   };
 
   // Wishlist button hover handlers using state
   const handleWishMouseEnter = (e) => {
-    if (!wishAnim) setWishBtnBg('#FFF');
+    if (!wishAnim) setWishBtnBg("#FFF");
   };
   const handleWishMouseLeave = (e) => {
     if (!wishAnim) {
-      setWishBtnBg(wished ? 'rgba(255,255,255,0.95)' : 'rgba(255,255,255,0.85)');
+      setWishBtnBg(wished ? "rgba(255,255,255,0.95)" : "rgba(255,255,255,0.85)");
     }
   };
 
@@ -110,28 +110,28 @@ function ProductCard({
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
       style={{
-        position: 'relative',
-        display: 'flex',
-        flexDirection: 'column',
-        backgroundColor: 'var(--t-neutral-50)',
-        borderRadius: 'var(--t-border-radius-sm)',
-        overflow: 'hidden',
-        transition: 'transform var(--t-motion-duration-fast) var(--t-motion-easing-out)',
+        position: "relative",
+        display: "flex",
+        flexDirection: "column",
+        backgroundColor: "var(--t-neutral-50)",
+        borderRadius: "var(--t-border-radius-sm)",
+        overflow: "hidden",
+        transition: "transform var(--t-motion-duration-fast) var(--t-motion-easing-out)",
       }}
     >
       {/* Media — bleed, edge-to-edge */}
       <Link
         to={`/product/${productId}`}
-        style={{ textDecoration: 'none', color: 'inherit', display: 'block' }}
+        style={{ textDecoration: "none", color: "inherit", display: "block" }}
         aria-label={name}
       >
         <div
           style={{
-            position: 'relative',
-            width: '100%',
-            aspectRatio: '1 / 1',
-            backgroundColor: 'var(--t-neutral-100)',
-            overflow: 'hidden',
+            position: "relative",
+            width: "100%",
+            aspectRatio: "1 / 1",
+            backgroundColor: "var(--t-neutral-100)",
+            overflow: "hidden",
           }}
         >
           {primary ? (
@@ -145,14 +145,13 @@ function ProductCard({
                 decoding="async"
                 className="product-card__image"
                 style={{
-                  position: 'absolute',
+                  position: "absolute",
                   inset: 0,
-                  width: '100%',
-                  height: '100%',
-                  objectFit: 'cover',
-                  transform: hover ? 'scale(1.04)' : 'scale(1)',
-                  transition:
-                    'transform var(--t-motion-duration-slow) var(--t-motion-easing-out)',
+                  width: "100%",
+                  height: "100%",
+                  objectFit: "cover",
+                  transform: hover ? "scale(1.04)" : "scale(1)",
+                  transition: "transform var(--t-motion-duration-slow) var(--t-motion-easing-out)",
                 }}
               />
               {secondary && (
@@ -165,14 +164,13 @@ function ProductCard({
                   decoding="async"
                   aria-hidden
                   style={{
-                    position: 'absolute',
+                    position: "absolute",
                     inset: 0,
-                    width: '100%',
-                    height: '100%',
-                    objectFit: 'cover',
+                    width: "100%",
+                    height: "100%",
+                    objectFit: "cover",
                     opacity: hover ? 1 : 0,
-                    transition:
-                      'opacity var(--t-motion-duration-base) var(--t-motion-easing-out)',
+                    transition: "opacity var(--t-motion-duration-base) var(--t-motion-easing-out)",
                   }}
                 />
               )}
@@ -180,13 +178,13 @@ function ProductCard({
           ) : (
             <div
               style={{
-                position: 'absolute',
+                position: "absolute",
                 inset: 0,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: 'var(--t-neutral-400)',
-                fontSize: 'var(--t-fontSize-sm)',
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                color: "var(--t-neutral-400)",
+                fontSize: "var(--t-fontSize-sm)",
               }}
             >
               No image
@@ -197,10 +195,10 @@ function ProductCard({
           {(isNew || oos) && (
             <div
               style={{
-                position: 'absolute',
+                position: "absolute",
                 top: 12,
                 left: 12,
-                display: 'flex',
+                display: "flex",
                 gap: 6,
                 zIndex: 1,
               }}
@@ -208,7 +206,7 @@ function ProductCard({
               {isNew && (
                 <Badge
                   variant="warning"
-                  sx={{ letterSpacing: '0.08em', fontSize: 'var(--t-fontSize-xs)' }}
+                  sx={{ letterSpacing: "0.08em", fontSize: "var(--t-fontSize-xs)" }}
                 >
                   New
                 </Badge>
@@ -216,7 +214,7 @@ function ProductCard({
               {oos && (
                 <Badge
                   variant="neutral"
-                  sx={{ letterSpacing: '0.06em', fontSize: 'var(--t-fontSize-xs)' }}
+                  sx={{ letterSpacing: "0.06em", fontSize: "var(--t-fontSize-xs)" }}
                 >
                   Out of Stock
                 </Badge>
@@ -230,36 +228,36 @@ function ProductCard({
             onClick={handleWish}
             onMouseEnter={handleWishMouseEnter}
             onMouseLeave={handleWishMouseLeave}
-            aria-label={wished ? 'Remove from wishlist' : 'Add to wishlist'}
+            aria-label={wished ? "Remove from wishlist" : "Add to wishlist"}
             aria-pressed={wished}
             style={{
-              position: 'absolute',
+              position: "absolute",
               top: 8,
               right: 8,
               width: 44,
               height: 44,
               minWidth: 44,
               minHeight: 44,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
               background: wishBtnBg,
-              border: 'none',
-              borderRadius: '50%',
-              cursor: 'pointer',
-              color: wished ? 'var(--t-primary-600)' : 'var(--t-neutral-700)',
+              border: "none",
+              borderRadius: "50%",
+              cursor: "pointer",
+              color: wished ? "var(--t-primary-600)" : "var(--t-neutral-700)",
               transition:
-                'background var(--t-motion-duration-fast) var(--t-motion-easing-out), transform var(--t-motion-duration-fast) var(--t-motion-easing-out)',
-              transform: wishAnim ? 'scale(1.2)' : 'scale(1)',
-              backdropFilter: 'blur(4px)',
-              boxShadow: wished ? '0 0 0 1.5px var(--t-primary-600)' : 'none',
+                "background var(--t-motion-duration-fast) var(--t-motion-easing-out), transform var(--t-motion-duration-fast) var(--t-motion-easing-out)",
+              transform: wishAnim ? "scale(1.2)" : "scale(1)",
+              backdropFilter: "blur(4px)",
+              boxShadow: wished ? "0 0 0 1.5px var(--t-primary-600)" : "none",
               zIndex: 2,
             }}
           >
             {wished ? (
-              <FavoriteIcon sx={{ fontSize: 18, color: 'var(--t-primary-600)' }} />
+              <FavoriteIcon sx={{ fontSize: 18, color: "var(--t-primary-600)" }} />
             ) : (
-              <FavoriteBorderIcon sx={{ fontSize: 18, color: 'var(--t-neutral-700)' }} />
+              <FavoriteBorderIcon sx={{ fontSize: 18, color: "var(--t-neutral-700)" }} />
             )}
           </button>
 
@@ -270,24 +268,24 @@ function ProductCard({
               onClick={handleAddToCart}
               aria-label={`Add ${name} to cart`}
               style={{
-                position: 'absolute',
+                position: "absolute",
                 top: 8,
                 right: 60,
                 width: 44,
                 height: 44,
                 minWidth: 44,
                 minHeight: 44,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
                 background: cartBtnBg,
-                border: 'none',
-                borderRadius: '50%',
-                cursor: 'pointer',
-                color: added ? 'var(--t-semantic-success)' : 'var(--t-neutral-700)',
-                transition: 'background var(--t-motion-duration-fast) var(--t-motion-easing-out)',
-                backdropFilter: 'blur(4px)',
-                boxShadow: added ? '0 0 0 1.5px var(--t-semantic-success)' : 'none',
+                border: "none",
+                borderRadius: "50%",
+                cursor: "pointer",
+                color: added ? "var(--t-semantic-success)" : "var(--t-neutral-700)",
+                transition: "background var(--t-motion-duration-fast) var(--t-motion-easing-out)",
+                backdropFilter: "blur(4px)",
+                boxShadow: added ? "0 0 0 1.5px var(--t-semantic-success)" : "none",
                 zIndex: 2,
               }}
             >
@@ -304,20 +302,20 @@ function ProductCard({
       {/* Body — meta */}
       <div
         style={{
-          padding: '14px 4px 6px',
-          display: 'flex',
-          flexDirection: 'column',
+          padding: "14px 4px 6px",
+          display: "flex",
+          flexDirection: "column",
           gap: 6,
         }}
       >
         {category && (
           <span
             style={{
-              fontSize: 'var(--t-fontSize-xs)',
+              fontSize: "var(--t-fontSize-xs)",
               fontWeight: 500,
-              letterSpacing: '0.08em',
-              textTransform: 'uppercase',
-              color: 'var(--t-neutral-500)',
+              letterSpacing: "0.08em",
+              textTransform: "uppercase",
+              color: "var(--t-neutral-500)",
             }}
           >
             {category}
@@ -327,23 +325,23 @@ function ProductCard({
         <Link
           to={`/product/${productId}`}
           style={{
-            textDecoration: 'none',
-            color: 'var(--t-neutral-900)',
-            fontSize: 'var(--t-fontSize-base)',
+            textDecoration: "none",
+            color: "var(--t-neutral-900)",
+            fontSize: "var(--t-fontSize-base)",
             fontWeight: 500,
             lineHeight: 1.35,
-            letterSpacing: '0.005em',
-            display: '-webkit-box',
+            letterSpacing: "0.005em",
+            display: "-webkit-box",
             WebkitLineClamp: 2,
-            WebkitBoxOrient: 'vertical',
-            overflow: 'hidden',
+            WebkitBoxOrient: "vertical",
+            overflow: "hidden",
           }}
         >
           {name}
         </Link>
 
         {reviewCount > 0 && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
             <Rating
               name={`rating-${productId}`}
               value={ratings || 0}
@@ -353,18 +351,18 @@ function ProductCard({
             />
             <span
               style={{
-                fontSize: 'var(--t-fontSize-sm)',
-                color: 'var(--t-neutral-700)',
-                fontVariantNumeric: 'tabular-nums',
+                fontSize: "var(--t-fontSize-sm)",
+                color: "var(--t-neutral-700)",
+                fontVariantNumeric: "tabular-nums",
               }}
             >
-              {reviewCount === 1 ? '1 review' : `${reviewCount} reviews`}
+              {reviewCount === 1 ? "1 review" : `${reviewCount} reviews`}
             </span>
           </div>
         )}
 
         {colors.length > 0 && (
-          <div style={{ display: 'flex', gap: 4, marginTop: 2 }}>
+          <div style={{ display: "flex", gap: 4, marginTop: 2 }}>
             {colors.slice(0, 4).map((c, i) => (
               <span
                 key={i}
@@ -372,18 +370,18 @@ function ProductCard({
                 style={{
                   width: 12,
                   height: 12,
-                  borderRadius: '50%',
+                  borderRadius: "50%",
                   backgroundColor: c.hex || c,
-                  border: '1px solid var(--t-neutral-200)',
+                  border: "1px solid var(--t-neutral-200)",
                 }}
               />
             ))}
             {colors.length > 4 && (
               <span
                 style={{
-                  fontSize: 'var(--t-fontSize-xs)',
-                  color: 'var(--t-neutral-500)',
-                  alignSelf: 'center',
+                  fontSize: "var(--t-fontSize-xs)",
+                  color: "var(--t-neutral-500)",
+                  alignSelf: "center",
                   marginLeft: 2,
                 }}
               >
@@ -395,19 +393,19 @@ function ProductCard({
 
         <div
           style={{
-            display: 'flex',
-            alignItems: 'baseline',
+            display: "flex",
+            alignItems: "baseline",
             gap: 8,
             marginTop: 4,
           }}
         >
           <span
             style={{
-              fontSize: 'var(--t-fontSize-base)',
+              fontSize: "var(--t-fontSize-base)",
               fontWeight: 600,
-              color: onSale ? 'var(--t-primary-700)' : 'var(--t-neutral-900)',
-              fontVariantNumeric: 'tabular-nums',
-              letterSpacing: '0.01em',
+              color: onSale ? "var(--t-primary-700)" : "var(--t-neutral-900)",
+              fontVariantNumeric: "tabular-nums",
+              letterSpacing: "0.01em",
             }}
           >
             {fmt(price)}
@@ -415,10 +413,10 @@ function ProductCard({
           {onSale && (
             <span
               style={{
-                fontSize: 'var(--t-fontSize-sm)',
-                color: 'var(--t-neutral-400)',
-                textDecoration: 'line-through',
-                fontVariantNumeric: 'tabular-nums',
+                fontSize: "var(--t-fontSize-sm)",
+                color: "var(--t-neutral-400)",
+                textDecoration: "line-through",
+                fontVariantNumeric: "tabular-nums",
               }}
             >
               {fmt(originalPrice)}

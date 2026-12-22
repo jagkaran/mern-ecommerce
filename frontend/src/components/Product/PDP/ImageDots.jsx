@@ -4,11 +4,7 @@ function ImageDots({ images = [], selectedImage = 0, onSelect }) {
   if (!images.length) return null;
 
   return (
-    <div
-      role="tablist"
-      aria-label="Product image pagination"
-      className="pdp__dots"
-    >
+    <div role="tablist" aria-label="Product image pagination" className="pdp__dots">
       {images.map((image, index) => {
         const selected = index === selectedImage;
         return (

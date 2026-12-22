@@ -49,9 +49,7 @@ function AllProductsList({ products }) {
   }, [dispatch, toast, deleteError, history, isDeleted]);
 
   if (!products || products.length === 0) {
-    return (
-      <BodyText style={{ color: "var(--t-neutral-400)" }}>No products found.</BodyText>
-    );
+    return <BodyText style={{ color: "var(--t-neutral-400)" }}>No products found.</BodyText>;
   }
 
   return (
@@ -75,8 +73,7 @@ function AllProductsList({ products }) {
             key={product._id}
             style={{
               borderBottom: "1px solid var(--t-neutral-100)",
-              transition:
-                "background var(--t-motion-duration-fast) var(--t-motion-easing-out)",
+              transition: "background var(--t-motion-duration-fast) var(--t-motion-easing-out)",
             }}
             onMouseEnter={(e) => (e.currentTarget.style.background = "var(--t-neutral-50)")}
             onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}

@@ -8,30 +8,23 @@ const initialUpdatePassFormValues = {
 export const usePassUpdateFormControls = () => {
   // We'll update "values" as the form updates
 
-  const [updatePassFormValues, setUpdatePassFormValues] = useState(
-    initialUpdatePassFormValues
-  );
+  const [updatePassFormValues, setUpdatePassFormValues] = useState(initialUpdatePassFormValues);
 
   // "errors" is used to check the form for errors
   const [errors, setErrors] = useState({});
 
-  const validateUpdatePassForm = (
-    updatePassFieldValues = updatePassFormValues
-  ) => {
+  const validateUpdatePassForm = (updatePassFieldValues = updatePassFormValues) => {
     // this function will check if the form values are valid
     let temp = { ...errors };
 
     if ("newPassword" in updatePassFieldValues) {
-      temp.newPassword = updatePassFieldValues.newPassword
-        ? ""
-        : "New Password is required.";
+      temp.newPassword = updatePassFieldValues.newPassword ? "" : "New Password is required.";
       if (updatePassFieldValues.newPassword)
-        temp.newPassword =
-          /^(?=.*[0-9])(?=.*[!@#$%^&*])[a-zA-Z0-9!@#$%^&*]{6,16}$/.test(
-            updatePassFieldValues.newPassword
-          )
-            ? ""
-            : "New Password must be atleast 6-16 digits long, has at least one number and at least one special character.";
+        temp.newPassword = /^(?=.*[0-9])(?=.*[!@#$%^&*])[a-zA-Z0-9!@#$%^&*]{6,16}$/.test(
+          updatePassFieldValues.newPassword
+        )
+          ? ""
+          : "New Password must be atleast 6-16 digits long, has at least one number and at least one special character.";
     }
 
     if ("confirmPassword" in updatePassFieldValues) {
@@ -41,8 +34,7 @@ export const usePassUpdateFormControls = () => {
 
       if (updatePassFieldValues.confirmPassword)
         temp.confirmPassword =
-          updatePassFormValues.newPassword ===
-          updatePassFieldValues.confirmPassword
+          updatePassFormValues.newPassword === updatePassFieldValues.confirmPassword
             ? ""
             : "New password and Confirm password must match.";
     }
@@ -62,9 +54,7 @@ export const usePassUpdateFormControls = () => {
     validateUpdatePassForm({ [name]: value });
   };
 
-  const updatePassFormIsValid = (
-    updatePassFieldValues = updatePassFormValues
-  ) => {
+  const updatePassFormIsValid = (updatePassFieldValues = updatePassFormValues) => {
     // this function will check if the form values and return a boolean value
     const isValid =
       updatePassFieldValues.newPassword &&

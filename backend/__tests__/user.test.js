@@ -1,13 +1,13 @@
 "use strict";
 const request = require("supertest");
-const app     = require("../app");
-const User    = require("../models/userModel");
+const app = require("../app");
+const User = require("../models/userModel");
 
 const ts = Date.now();
-let adminCookie   = "";
-let userCookie    = ""; // belongs to targetUser — will be deleted mid-suite
+let adminCookie = "";
+let userCookie = ""; // belongs to targetUser — will be deleted mid-suite
 let profileCookie = ""; // belongs to profileUser — never deleted
-let targetUserId  = "";
+let targetUserId = "";
 
 const adminData = {
   name: "Admin UA",
@@ -41,12 +41,16 @@ beforeAll(async () => {
   targetUserId = target._id.toString();
 
   const [aRes, tRes, pRes] = await Promise.all([
-    request(app).post("/api/v1/login").send({ email: adminData.email,       password: "Admin@12345" }),
-    request(app).post("/api/v1/login").send({ email: targetUserData.email,  password: "Target@12345" }),
-    request(app).post("/api/v1/login").send({ email: profileUserData.email, password: "Profile@12345" }),
+    request(app).post("/api/v1/login").send({ email: adminData.email, password: "Admin@12345" }),
+    request(app)
+      .post("/api/v1/login")
+      .send({ email: targetUserData.email, password: "Target@12345" }),
+    request(app)
+      .post("/api/v1/login")
+      .send({ email: profileUserData.email, password: "Profile@12345" }),
   ]);
-  if (aRes.headers["set-cookie"]) adminCookie   = aRes.headers["set-cookie"][0];
-  if (tRes.headers["set-cookie"]) userCookie    = tRes.headers["set-cookie"][0];
+  if (aRes.headers["set-cookie"]) adminCookie = aRes.headers["set-cookie"][0];
+  if (tRes.headers["set-cookie"]) userCookie = tRes.headers["set-cookie"][0];
   if (pRes.headers["set-cookie"]) profileCookie = pRes.headers["set-cookie"][0];
 });
 
@@ -56,14 +60,12 @@ describe("User API — auth guards", () => {
   });
   it("GET /api/v1/admin/users → 403 for non-admin", async () => {
     if (!userCookie) return;
-    expect(
-      (await request(app).get("/api/v1/admin/users").set("Cookie", userCookie)).status
-    ).toBe(403);
+    expect((await request(app).get("/api/v1/admin/users").set("Cookie", userCookie)).status).toBe(
+      403
+    );
   });
   it("GET /api/v1/admin/user/:id → 401 without auth", async () => {
-    expect(
-      (await request(app).get(`/api/v1/admin/user/${targetUserId}`)).status
-    ).toBe(401);
+    expect((await request(app).get(`/api/v1/admin/user/${targetUserId}`)).status).toBe(401);
   });
 });
 
@@ -149,7 +151,11 @@ describe("User API — own profile & password", () => {
     const res = await request(app)
       .put("/api/v1/password/update")
       .set("Cookie", profileCookie)
-      .send({ oldPassword: "Profile@12345", newPassword: "New@12345", confirmPassword: "Different@1" });
+      .send({
+        oldPassword: "Profile@12345",
+        newPassword: "New@12345",
+        confirmPassword: "Different@1",
+      });
     expect([400, 401, 422]).toContain(res.status);
   });
   it("PUT /api/v1/password/update → 401 without auth", async () => {

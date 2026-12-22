@@ -1,15 +1,15 @@
 "use strict";
 const request = require("supertest");
-const app     = require("../app");
-const User    = require("../models/userModel");
+const app = require("../app");
+const User = require("../models/userModel");
 const Product = require("../models/productModel");
-const Order   = require("../models/orderModel");
+const Order = require("../models/orderModel");
 
 const ts = Date.now();
-let userCookie  = "";
+let userCookie = "";
 let user2Cookie = "";
-let productId   = "";
-let reviewId    = "";
+let productId = "";
+let reviewId = "";
 
 beforeAll(async () => {
   const [u1, u2] = await Promise.all([
@@ -28,13 +28,13 @@ beforeAll(async () => {
   ]);
 
   const product = await Product.create({
-    name:        "Reviewable Product",
+    name: "Reviewable Product",
     description: "A product for review tests",
-    price:       50,
-    category:    "Test",
-    stock:       5,
-    images:      [{ public_id: "rp1", url: "http://example.com/rp.jpg" }],
-    createdBy:   u1._id,
+    price: 50,
+    category: "Test",
+    stock: 5,
+    images: [{ public_id: "rp1", url: "http://example.com/rp.jpg" }],
+    createdBy: u1._id,
   });
   productId = product._id.toString();
 
@@ -43,43 +43,43 @@ beforeAll(async () => {
   // reviewer so the review-creation tests have standing to succeed.
   const verifiedShipping = {
     address: "123 Test Street",
-    city:    "Testville",
-    state:   "TS",
+    city: "Testville",
+    state: "TS",
     country: "United States",
-    zip:     "12345",
-    phone:   "+15555555555",
+    zip: "12345",
+    phone: "+15555555555",
   };
   await Order.insertMany([
     {
       shippingInfo: verifiedShipping,
       orderItems: [
         {
-          name:     product.name,
-          price:    product.price,
+          name: product.name,
+          price: product.price,
           quantity: 1,
-          image:    product.images[0].url,
-          product:  product._id,
+          image: product.images[0].url,
+          product: product._id,
         },
       ],
       paymentInfo: { id: `pi_u1_${ts}`, status: "succeeded" },
-      paidAt:    Date.now(),
-      user:      u1._id,
+      paidAt: Date.now(),
+      user: u1._id,
       orderStatus: "Delivered",
     },
     {
       shippingInfo: verifiedShipping,
       orderItems: [
         {
-          name:     product.name,
-          price:    product.price,
+          name: product.name,
+          price: product.price,
           quantity: 1,
-          image:    product.images[0].url,
-          product:  product._id,
+          image: product.images[0].url,
+          product: product._id,
         },
       ],
       paymentInfo: { id: `pi_u2_${ts}`, status: "succeeded" },
-      paidAt:    Date.now(),
-      user:      u2._id,
+      paidAt: Date.now(),
+      user: u2._id,
       orderStatus: "Delivered",
     },
   ]);
@@ -88,7 +88,7 @@ beforeAll(async () => {
     request(app).post("/api/v1/login").send({ email: u1.email, password: "Review@12345" }),
     request(app).post("/api/v1/login").send({ email: u2.email, password: "Review@12345" }),
   ]);
-  if (r1.headers["set-cookie"]) userCookie  = r1.headers["set-cookie"][0];
+  if (r1.headers["set-cookie"]) userCookie = r1.headers["set-cookie"][0];
   if (r2.headers["set-cookie"]) user2Cookie = r2.headers["set-cookie"][0];
 });
 
@@ -104,8 +104,9 @@ describe("Review API — auth guards", () => {
     expect(res.status).toBe(401);
   });
   it("DELETE /api/v1/review → 401 without auth", async () => {
-    const res = await request(app)
-      .delete(`/api/v1/review?id=000000000000000000000000&productId=${productId}`);
+    const res = await request(app).delete(
+      `/api/v1/review?id=000000000000000000000000&productId=${productId}`
+    );
     expect(res.status).toBe(401);
   });
 });
@@ -135,9 +136,7 @@ describe("Review API — create & fetch", () => {
 
   it("GET /api/v1/reviews → 200 returns reviews array", async () => {
     if (!userCookie || !productId) return;
-    const res = await request(app)
-      .get(`/api/v1/reviews?id=${productId}`)
-      .set("Cookie", userCookie);
+    const res = await request(app).get(`/api/v1/reviews?id=${productId}`).set("Cookie", userCookie);
     expect(res.status).toBe(200);
     expect(Array.isArray(res.body.reviews)).toBe(true);
     expect(res.body.reviews.length).toBeGreaterThanOrEqual(1);

@@ -1,12 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Seo from "./Seo.jsx";
-import {
-  Section,
-  Overline,
-  Headline,
-  PrimaryBtn,
-} from "../design/primitives";
+import { Section, Overline, Headline, PrimaryBtn } from "../design/primitives";
 
 function Search() {
   const [keyword, setKeyword] = useState("");
@@ -81,10 +76,7 @@ function Search() {
                 transition: "border-color 200ms cubic-bezier(0,0,0.2,1)",
               }}
             />
-            <PrimaryBtn
-              type="submit"
-              sx={{ whiteSpace: "nowrap", flex: "0 0 auto" }}
-            >
+            <PrimaryBtn type="submit" sx={{ whiteSpace: "nowrap", flex: "0 0 auto" }}>
               Search
             </PrimaryBtn>
           </form>

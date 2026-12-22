@@ -5,15 +5,15 @@
  */
 
 // Silence Winston — must be set before logger.js is required
-process.env.NODE_ENV  = "test";
+process.env.NODE_ENV = "test";
 process.env.LOG_LEVEL = "silent";
 
 // Auth / JWT env
-process.env.JWT_SECRET        = "test_jwt_secret_for_jest_only";
-process.env.JWT_EXPIRE        = "7d";
-process.env.COOKIE_EXPIRE     = "7";
+process.env.JWT_SECRET = "test_jwt_secret_for_jest_only";
+process.env.JWT_EXPIRE = "7d";
+process.env.COOKIE_EXPIRE = "7";
 process.env.STRIPE_SECRET_KEY = "sk_test_mock";
-process.env.CLIENT_URL        = "http://localhost:3000";
+process.env.CLIENT_URL = "http://localhost:3000";
 
 // Stripe mock — covers paymentService.createPaymentIntent, retrievePaymentIntent, verifyWebhookSignature.
 // Singleton instance so per-test `mockRejectedValueOnce` overrides on the test's
@@ -65,7 +65,9 @@ jest.mock("cloudinary", () => ({
   v2: {
     config: jest.fn(),
     uploader: {
-      upload:  jest.fn().mockResolvedValue({ public_id: "test_id", secure_url: "http://test.url/img.jpg" }),
+      upload: jest
+        .fn()
+        .mockResolvedValue({ public_id: "test_id", secure_url: "http://test.url/img.jpg" }),
       destroy: jest.fn().mockResolvedValue({ result: "ok" }),
     },
   },
@@ -75,14 +77,24 @@ jest.mock("cloudinary", () => ({
 // `cloudinary.uploader.upload.mock.calls` AND `storageService.uploadImage.mock.calls`
 // assertions keep working after the SOLID refactor.
 jest.mock("../services/storageService", () => ({
-  uploadImage: jest.fn().mockImplementation((_dataUri, _folder, opts) =>
-    Promise.resolve({ public_id: "test_service_id", url: "http://test.service/img.jpg" })
-  ),
-  uploadMany: jest.fn().mockImplementation((uris, _folder, opts) =>
-    Promise.resolve(uris.map((_, i) => ({ public_id: `test_svc_${i}`, url: `http://test.service/${i}.jpg` })))
-  ),
+  uploadImage: jest
+    .fn()
+    .mockImplementation((_dataUri, _folder, opts) =>
+      Promise.resolve({ public_id: "test_service_id", url: "http://test.service/img.jpg" })
+    ),
+  uploadMany: jest
+    .fn()
+    .mockImplementation((uris, _folder, opts) =>
+      Promise.resolve(
+        uris.map((_, i) => ({ public_id: `test_svc_${i}`, url: `http://test.service/${i}.jpg` }))
+      )
+    ),
   destroyImage: jest.fn().mockResolvedValue(undefined),
   destroyMany: jest.fn().mockResolvedValue(undefined),
-  uploadAvatar: jest.fn().mockResolvedValue({ public_id: "test_avatar_id", url: "http://test.service/avatar.jpg" }),
-  uploadProductImage: jest.fn().mockResolvedValue({ public_id: "test_prod_id", url: "http://test.service/prod.jpg" }),
+  uploadAvatar: jest
+    .fn()
+    .mockResolvedValue({ public_id: "test_avatar_id", url: "http://test.service/avatar.jpg" }),
+  uploadProductImage: jest
+    .fn()
+    .mockResolvedValue({ public_id: "test_prod_id", url: "http://test.service/prod.jpg" }),
 }));

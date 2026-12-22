@@ -9,16 +9,16 @@
 
 ## 📦 Tech Stack
 
-| Layer    | Technology                                                                    |
-| -------- | ----------------------------------------------------------------------------- |
-| Frontend | React 18, Redux Toolkit, Material UI, Tailwind CSS, Vite, react-router v7    |
-| Backend  | Node.js v20+, Express 4, Mongoose 8                                           |
-| Database | MongoDB Atlas                                                                 |
-| Auth     | JWT (httpOnly + secure + sameSite=strict cookie)                              |
-| Storage  | Cloudinary                                                                    |
-| Payments | Stripe                                                                        |
+| Layer    | Technology                                                                         |
+| -------- | ---------------------------------------------------------------------------------- |
+| Frontend | React 18, Redux Toolkit, Material UI, Tailwind CSS, Vite, react-router v7          |
+| Backend  | Node.js v20+, Express 4, Mongoose 8                                                |
+| Database | MongoDB Atlas                                                                      |
+| Auth     | JWT (httpOnly + secure + sameSite=strict cookie)                                   |
+| Storage  | Cloudinary                                                                         |
+| Payments | Stripe                                                                             |
 | Testing  | Jest + Supertest + mongodb-memory-server (BE), Vitest + RTL (FE), Playwright (E2E) |
-| CI/CD    | GitHub Actions → Render                                                       |
+| CI/CD    | GitHub Actions → Render                                                            |
 
 ---
 
@@ -378,8 +378,8 @@ npm install
 1. Fork the repository
 2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
 3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
-5. Push to the branch (`git push origin feature/AmazingFeature`)
-6. Open a Pull Request
+4. Push to the branch (`git push origin feature/AmazingFeature`)
+5. Open a Pull Request
 
 ### Development Guidelines
 

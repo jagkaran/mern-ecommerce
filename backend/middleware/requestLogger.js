@@ -9,7 +9,8 @@ const logger = require("../utils/logger");
 //   method/url/status/duration.
 const requestLogger = (req, res, next) => {
   const incoming = req.headers["x-request-id"];
-  const id = typeof incoming === "string" && incoming.length <= 128 ? incoming : crypto.randomUUID();
+  const id =
+    typeof incoming === "string" && incoming.length <= 128 ? incoming : crypto.randomUUID();
   req.id = id;
   res.setHeader("x-request-id", id);
 

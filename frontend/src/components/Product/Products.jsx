@@ -90,8 +90,7 @@ function Products() {
   const activeFilterCount =
     (category ? 1 : 0) +
     (ratingValue > 0 ? 1 : 0) +
-    (priceRange[0] > (dbPriceRange?.min ?? 0) ||
-    priceRange[1] < (dbPriceRange?.max ?? 5000)
+    (priceRange[0] > (dbPriceRange?.min ?? 0) || priceRange[1] < (dbPriceRange?.max ?? 5000)
       ? 1
       : 0);
 
@@ -484,10 +483,7 @@ function Products() {
                   backgroundColor: "var(--t-neutral-50)",
                 }}
               >
-                <PrimaryBtn
-                  fullWidth
-                  onClick={() => setMobileFiltersOpen(false)}
-                >
+                <PrimaryBtn fullWidth onClick={() => setMobileFiltersOpen(false)}>
                   Show results
                 </PrimaryBtn>
               </Box>

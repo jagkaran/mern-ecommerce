@@ -1,13 +1,5 @@
 import React from "react";
-import {
-  Box,
-  Button,
-  FormControl,
-  InputLabel,
-  MenuItem,
-  Select,
-  Typography,
-} from "@mui/material";
+import { Box, Button, FormControl, InputLabel, MenuItem, Select, Typography } from "@mui/material";
 import UpgradeIcon from "@mui/icons-material/Upgrade";
 import { format, parseISO } from "date-fns";
 import SeverityPill from "../../Order/SeverityPill";
@@ -69,12 +61,8 @@ function AdminOrderStatusCard({
                 <MenuItem value="">
                   <em>None</em>
                 </MenuItem>
-                {status === "Processing" && (
-                  <MenuItem value="Shipped">Shipped</MenuItem>
-                )}
-                {status === "Shipped" && (
-                  <MenuItem value="Delivered">Delivered</MenuItem>
-                )}
+                {status === "Processing" && <MenuItem value="Shipped">Shipped</MenuItem>}
+                {status === "Shipped" && <MenuItem value="Delivered">Delivered</MenuItem>}
               </Select>
             </FormControl>
             <Button

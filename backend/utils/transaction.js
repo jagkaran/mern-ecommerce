@@ -33,11 +33,7 @@ async function withTransaction(operation) {
  * @returns {Promise<any>} - Result of the operation
  */
 async function withRetry(operation, options = {}) {
-  const {
-    maxRetries = 3,
-    delay = 1000,
-    backoff = 2,
-  } = options;
+  const { maxRetries = 3, delay = 1000, backoff = 2 } = options;
 
   let lastError;
 

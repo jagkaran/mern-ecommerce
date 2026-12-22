@@ -38,9 +38,7 @@ function AllOrdersList({ orders, totalCount, deleteOrderHandler }) {
   };
 
   if (!orders || orders.length === 0) {
-    return (
-      <BodyText style={{ color: "var(--t-neutral-400)" }}>No orders found.</BodyText>
-    );
+    return <BodyText style={{ color: "var(--t-neutral-400)" }}>No orders found.</BodyText>;
   }
 
   return (
@@ -60,8 +58,7 @@ function AllOrdersList({ orders, totalCount, deleteOrderHandler }) {
             key={order._id}
             style={{
               borderBottom: "1px solid var(--t-neutral-100)",
-              transition:
-                "background var(--t-motion-duration-fast) var(--t-motion-easing-out)",
+              transition: "background var(--t-motion-duration-fast) var(--t-motion-easing-out)",
             }}
             onMouseEnter={(e) => (e.currentTarget.style.background = "var(--t-neutral-50)")}
             onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
@@ -78,11 +75,7 @@ function AllOrdersList({ orders, totalCount, deleteOrderHandler }) {
               {order.orderItems?.length || 0}
             </td>
             <td style={{ ...AdminTable.tdStyle, color: "var(--t-neutral-600)" }}>
-              {fmtInCurrency(
-                order.totalPrice,
-                order.currency || "USD",
-                order.currencyRate || 1
-              )}
+              {fmtInCurrency(order.totalPrice, order.currency || "USD", order.currencyRate || 1)}
             </td>
             <td style={AdminTable.tdStyle}>
               <div
@@ -146,11 +139,8 @@ function AllOrdersList({ orders, totalCount, deleteOrderHandler }) {
                         }}
                       >
                         Are you sure you want to delete "
-                        {createOrderNumber(
-                          selectedOrder._id,
-                          selectedOrder.shippingInfo?.country
-                        )}
-                        " order?
+                        {createOrderNumber(selectedOrder._id, selectedOrder.shippingInfo?.country)}"
+                        order?
                       </BodyText>
                       <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
                         <GhostBtn size="small" onClick={handleClose}>

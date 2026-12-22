@@ -127,9 +127,9 @@ const orderSchema = new mongoose.Schema({
   },
 
   coupon: {
-    code:           { type: String, default: null },
-    discountType:   { type: String, default: null },
-    discountValue:  { type: Number, default: null },
+    code: { type: String, default: null },
+    discountType: { type: String, default: null },
+    discountValue: { type: Number, default: null },
     discountAmount: { type: Number, default: null },
   },
 

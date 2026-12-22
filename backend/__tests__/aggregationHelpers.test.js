@@ -4,8 +4,11 @@
  * Pure functions — no DB or external I/O required.
  */
 
-const { recalculateRatings, productWithReviews, reviewsWithUserInfo } =
-  require("../utils/aggregationHelpers");
+const {
+  recalculateRatings,
+  productWithReviews,
+  reviewsWithUserInfo,
+} = require("../utils/aggregationHelpers");
 
 describe("recalculateRatings", () => {
   it("returns 0 ratings and 0 reviews for an empty array", () => {
@@ -22,11 +25,7 @@ describe("recalculateRatings", () => {
   });
 
   it("averages multiple ratings", () => {
-    const reviews = [
-      { rating: 3 },
-      { rating: 4 },
-      { rating: 5 },
-    ];
+    const reviews = [{ rating: 3 }, { rating: 4 }, { rating: 5 }];
     const result = recalculateRatings(reviews);
     expect(result.numOfReviews).toBe(3);
     expect(result.ratings).toBeCloseTo(4);

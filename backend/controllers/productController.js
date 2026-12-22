@@ -200,7 +200,18 @@ exports.getAdminProducts = catchAsyncErrors(async (req, res, _next) => {
     Product.countDocuments(),
   ]);
   const totalPages = Math.ceil(productCount / limit);
-  res.status(200).json({ success: true, productCount, products, page, limit, totalPages, hasNextPage: page < totalPages, hasPrevPage: page > 1 });
+  res
+    .status(200)
+    .json({
+      success: true,
+      productCount,
+      products,
+      page,
+      limit,
+      totalPages,
+      hasNextPage: page < totalPages,
+      hasPrevPage: page > 1,
+    });
 });
 
 /**

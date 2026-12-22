@@ -7,25 +7,19 @@ const initialPassForgotFormValues = {
 export const usePassForgotFormControls = () => {
   // We'll update "values" as the form updates
 
-  const [passForgotFormValues, setPassForgotFormValues] = useState(
-    initialPassForgotFormValues
-  );
+  const [passForgotFormValues, setPassForgotFormValues] = useState(initialPassForgotFormValues);
 
   // "errors" is used to check the form for errors
   const [errors, setErrors] = useState({});
 
-  const validatePassForgotForm = (
-    passForgotFieldvalues = passForgotFormValues
-  ) => {
+  const validatePassForgotForm = (passForgotFieldvalues = passForgotFormValues) => {
     // this function will check if the form values are valid
     let temp = { ...errors };
 
     if ("email" in passForgotFieldvalues) {
       temp.email = passForgotFieldvalues.email ? "" : "Email is required.";
       if (passForgotFieldvalues.email)
-        temp.email = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(
-          passForgotFieldvalues.email
-        )
+        temp.email = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(passForgotFieldvalues.email)
           ? ""
           : "Email is not valid.";
     }
@@ -45,13 +39,9 @@ export const usePassForgotFormControls = () => {
     validatePassForgotForm({ [name]: value });
   };
 
-  const passForgotFormIsValid = (
-    passForgotFieldvalues = passForgotFormValues
-  ) => {
+  const passForgotFormIsValid = (passForgotFieldvalues = passForgotFormValues) => {
     // this function will check if the form values and return a boolean value
-    const isValid =
-      passForgotFieldvalues.email &&
-      Object.values(errors).every((x) => x === "");
+    const isValid = passForgotFieldvalues.email && Object.values(errors).every((x) => x === "");
 
     return isValid;
   };

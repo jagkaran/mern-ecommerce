@@ -30,14 +30,20 @@ beforeAll(async () => {
   testUserId = new (require("mongoose").Types.ObjectId)();
 
   cheap = await Product.create({
-    name: "Cheap", description: "for free-shipping math",
-    price: 200, category: "Test", stock: 5,
+    name: "Cheap",
+    description: "for free-shipping math",
+    price: 200,
+    category: "Test",
+    stock: 5,
     images: [{ public_id: "cheap", url: "http://example.com/c.jpg" }],
     createdBy: testUserId,
   });
   expensive = await Product.create({
-    name: "Expensive", description: "for free-shipping threshold",
-    price: 600, category: "Test", stock: 5,
+    name: "Expensive",
+    description: "for free-shipping threshold",
+    price: 600,
+    category: "Test",
+    stock: 5,
     images: [{ public_id: "exp", url: "http://example.com/e.jpg" }],
     createdBy: testUserId,
   });
@@ -47,7 +53,7 @@ describe("computeOrderPricing — input validation", () => {
   it("empty array → 400", async () => {
     await expect(computeOrderPricing([])).rejects.toMatchObject({
       statusCode: 400,
-      message:    expect.stringMatching(/at least one/i),
+      message: expect.stringMatching(/at least one/i),
     });
   });
 
@@ -76,9 +82,7 @@ describe("computeOrderPricing — input validation", () => {
 
   it("quantity exceeds stock → 400", async () => {
     await expect(
-      computeOrderPricing([
-        { product: cheap._id.toString(), quantity: cheap.stock + 1 },
-      ])
+      computeOrderPricing([{ product: cheap._id.toString(), quantity: cheap.stock + 1 }])
     ).rejects.toMatchObject({ statusCode: 400 });
   });
 });
@@ -86,28 +90,20 @@ describe("computeOrderPricing — input validation", () => {
 describe("computeOrderPricing — math", () => {
   it("flat shipping when subtotal ≤ threshold; tax = 0.15; total = sum", async () => {
     // subtotal = 200 * 2 = 400. shipping = 50 (below 1000). tax = 60.
-    const r = await computeOrderPricing([
-      { product: cheap._id.toString(), quantity: 2 },
-    ]);
+    const r = await computeOrderPricing([{ product: cheap._id.toString(), quantity: 2 }]);
     expect(r.itemPrice).toBe(400);
     expect(r.shippingPrice).toBe(SHIPPING_FLAT);
     expect(r.taxPrice).toBe(Number((400 * TAX_RATE).toFixed(2)));
-    expect(r.totalPrice).toBe(
-      Number((400 + SHIPPING_FLAT + 400 * TAX_RATE).toFixed(2))
-    );
+    expect(r.totalPrice).toBe(Number((400 + SHIPPING_FLAT + 400 * TAX_RATE).toFixed(2)));
   });
 
   it("free shipping when subtotal > 1000", async () => {
     // 600 * 2 = 1200 → shipping = 0, tax = 180, total = 1380.
-    const r = await computeOrderPricing([
-      { product: expensive._id.toString(), quantity: 2 },
-    ]);
+    const r = await computeOrderPricing([{ product: expensive._id.toString(), quantity: 2 }]);
     expect(r.itemPrice).toBe(1200);
     expect(r.shippingPrice).toBe(0);
     expect(r.taxPrice).toBe(Number((1200 * TAX_RATE).toFixed(2)));
-    expect(r.totalPrice).toBe(
-      Number((1200 + 0 + 1200 * TAX_RATE).toFixed(2))
-    );
+    expect(r.totalPrice).toBe(Number((1200 + 0 + 1200 * TAX_RATE).toFixed(2)));
   });
 
   it("multi-item subtotals add correctly", async () => {
@@ -128,11 +124,11 @@ describe("computeOrderPricing — price-tamper proof", () => {
     const r = await computeOrderPricing([
       // Client says quantity 1 + price 99999 — must be ignored.
       {
-        product:    cheap._id.toString(),
-        quantity:   1,
-        price:      99999,
-        name:       "FAKE",
-        image:      "http://evil.example/x",
+        product: cheap._id.toString(),
+        quantity: 1,
+        price: 99999,
+        name: "FAKE",
+        image: "http://evil.example/x",
       },
     ]);
     // DB cheap.price is 200. math is exact for qty=1: 200 + 50 + 30 = 280.

@@ -68,12 +68,10 @@ describe("EmailService.sendPasswordReset", () => {
     const errorSpy = jest.spyOn(logger, "error").mockImplementation(() => {});
     sendEmailModule.mockRejectedValueOnce(new Error("gmail refused"));
     try {
-      await expect(
-        emailService.sendPasswordReset("a@b.com", "http://x/y")
-      ).rejects.toThrow("gmail refused");
-      expect(errorSpy).toHaveBeenCalledWith(
-        expect.stringContaining("a@b.com")
+      await expect(emailService.sendPasswordReset("a@b.com", "http://x/y")).rejects.toThrow(
+        "gmail refused"
       );
+      expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining("a@b.com"));
     } finally {
       errorSpy.mockRestore();
     }
@@ -153,9 +151,7 @@ describe("EmailService.sendOrderConfirmation", () => {
       await expect(
         emailService.sendOrderConfirmation("buyer@example.com", sampleOrder, "Sam")
       ).resolves.toBeUndefined();
-      expect(errorSpy).toHaveBeenCalledWith(
-        expect.stringContaining("gmail down")
-      );
+      expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining("gmail down"));
     } finally {
       errorSpy.mockRestore();
     }

@@ -9,9 +9,7 @@ const initialRegisterFormValues = {
 export const useRegisterFormControls = () => {
   // We'll update "values" as the form updates
 
-  const [registerFormvalues, setRegisterFormValues] = useState(
-    initialRegisterFormValues
-  );
+  const [registerFormvalues, setRegisterFormValues] = useState(initialRegisterFormValues);
 
   // "errors" is used to check the form for errors
   const [errors, setErrors] = useState({});
@@ -26,24 +24,19 @@ export const useRegisterFormControls = () => {
     if ("email" in registerFieldvalues) {
       temp.email = registerFieldvalues.email ? "" : "Email is required.";
       if (registerFieldvalues.email)
-        temp.email = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(
-          registerFieldvalues.email
-        )
+        temp.email = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(registerFieldvalues.email)
           ? ""
           : "Email is not valid.";
     }
 
     if ("password" in registerFieldvalues) {
-      temp.password = registerFieldvalues.password
-        ? ""
-        : "Password is required.";
+      temp.password = registerFieldvalues.password ? "" : "Password is required.";
       if (registerFieldvalues.password)
-        temp.password =
-          /^(?=.*[0-9])(?=.*[!@#$%^&*])[a-zA-Z0-9!@#$%^&*]{6,16}$/.test(
-            registerFieldvalues.password
-          )
-            ? ""
-            : "Password must be atleast 6-16 digits long, has at least one number and at least one special character.";
+        temp.password = /^(?=.*[0-9])(?=.*[!@#$%^&*])[a-zA-Z0-9!@#$%^&*]{6,16}$/.test(
+          registerFieldvalues.password
+        )
+          ? ""
+          : "Password must be atleast 6-16 digits long, has at least one number and at least one special character.";
     }
 
     setErrors({

@@ -1,13 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import Seo from "./Seo.jsx";
-import {
-  Headline,
-  BodyText,
-  Overline,
-  PrimaryBtn,
-  SecondaryBtn,
-} from "../design/primitives";
+import { Headline, BodyText, Overline, PrimaryBtn, SecondaryBtn } from "../design/primitives";
 
 function NotFound() {
   return (

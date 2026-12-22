@@ -39,7 +39,10 @@ function Basket() {
   // skipped for products already present in productStocks.
   useEffect(() => {
     let cancelled = false;
-    const ids = cartItems.map((i) => i.product).sort().join("|");
+    const ids = cartItems
+      .map((i) => i.product)
+      .sort()
+      .join("|");
     const missing = cartItems.filter((i) => !(i.product in productStocks));
     if (!missing.length) return;
     (async () => {
@@ -61,7 +64,12 @@ function Basket() {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cartItems.map((i) => i.product).sort().join("|")]);
+  }, [
+    cartItems
+      .map((i) => i.product)
+      .sort()
+      .join("|"),
+  ]);
 
   const setQty = (id, currentQty, nextQty) => {
     const maxStock = productStocks[id] ?? Infinity;

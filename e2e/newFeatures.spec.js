@@ -30,7 +30,10 @@ async function pickInStockProductArticle(page) {
 test.describe("Mini-cart drawer", () => {
   test("header cart icon opens drawer", async ({ page }) => {
     await page.goto("/");
-    await page.getByRole("button", { name: /^cart$/i }).first().click();
+    await page
+      .getByRole("button", { name: /^cart$/i })
+      .first()
+      .click();
     // Dialog accessible name comes from Overline "Cart" text, not aria-label.
     await expect(page.getByRole("dialog")).toBeVisible({ timeout: 5000 });
     // Cart may be pre-seeded by global-setup; accept either empty or with items.
@@ -54,7 +57,10 @@ test.describe("Mini-cart drawer", () => {
     await article.locator('a[href*="/product/"]').first().click();
     await page.waitForURL(/\/product\//, { timeout: 15_000 });
     // PDP add-to-cart button has aria-label="Add {name} to cart"
-    await page.getByRole("button", { name: /add.*to cart/i }).first().click();
+    await page
+      .getByRole("button", { name: /add.*to cart/i })
+      .first()
+      .click();
     await expect(page.getByRole("dialog")).toBeVisible({ timeout: 5000 });
   });
 
@@ -186,7 +192,10 @@ test.describe("Mobile filter drawer", () => {
   test("Filters button opens bottom-sheet drawer with content", async ({ page }) => {
     await page.goto("/products");
     // Button text is "Filters" (with optional " · N" badge for active filters)
-    await page.getByRole("button", { name: /^Filters/ }).first().click();
+    await page
+      .getByRole("button", { name: /^Filters/ })
+      .first()
+      .click();
     // Drawer renders as dialog but accessible name matching is flaky;
     // locate by role without name, then verify content inside.
     const drawer = page.getByRole("dialog").first();
@@ -198,7 +207,10 @@ test.describe("Mobile filter drawer", () => {
 
   test("X button closes drawer", async ({ page }) => {
     await page.goto("/products");
-    await page.getByRole("button", { name: /^Filters/ }).first().click();
+    await page
+      .getByRole("button", { name: /^Filters/ })
+      .first()
+      .click();
     const drawer = page.getByRole("dialog").first();
     await expect(drawer).toBeVisible();
     await page.getByRole("button", { name: /close filters/i }).click();
@@ -237,7 +249,10 @@ test.describe("Search overlay", () => {
       /* tolerated */
     }
     await page.goto("/");
-    await page.getByRole("button", { name: /^search$/i }).first().click();
+    await page
+      .getByRole("button", { name: /^search$/i })
+      .first()
+      .click();
     // MUI Dialog aria-label doesn't always propagate to accessible name in fullscreen mode.
     const overlay = page.getByRole("dialog");
     await expect(overlay).toBeVisible({ timeout: 5000 });
@@ -255,7 +270,10 @@ test.describe("Search overlay", () => {
 
   test("Escape closes overlay", async ({ page }) => {
     await page.goto("/");
-    await page.getByRole("button", { name: /^search$/i }).first().click();
+    await page
+      .getByRole("button", { name: /^search$/i })
+      .first()
+      .click();
     const overlay = page.getByRole("dialog");
     await expect(overlay).toBeVisible({ timeout: 5000 });
     await page.keyboard.press("Escape");
