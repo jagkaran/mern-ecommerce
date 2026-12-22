@@ -15,9 +15,18 @@ import axios from "axios";
  * the calling component. The returned `applyCsrf(headers)` mutator is a stable
  * callback for use inside an axios request interceptor.
  */
+// Mounted-instance handle so plain functions (Redux thunks cannot call
+// hooks) can still trigger a CSRF refresh after login/logout rotate the
+// session and invalidate the previously issued token.
+let mountedInstance = null;
+
 export function useCsrfToken() {
   const tokenRef = useRef(null);
   const inflightRef = useRef(null);
+
+  const setToken = useCallback((token) => {
+    tokenRef.current = token || null;
+  }, []);
 
   const refresh = useCallback(async () => {
     try {
@@ -61,13 +70,38 @@ export function useCsrfToken() {
     axios.defaults.withCredentials = true;
     const interceptor = axios.interceptors.request.use(applyCsrf);
     refresh();
+    const instance = { refresh, clear, setToken };
+    mountedInstance = instance;
     return () => {
       axios.interceptors.request.eject(interceptor);
+      if (mountedInstance === instance) mountedInstance = null;
     };
     // applyCsrf is stable; refresh is stable
-  }, [applyCsrf, refresh]);
+  }, [applyCsrf, refresh, clear, setToken]);
 
-  return { tokenRef, refresh, clear };
+  return { tokenRef, refresh, clear, setToken };
 }
 
 export default useCsrfToken;
+
+/**
+ * refreshCsrfToken — fetch a fresh CSRF token from outside a component.
+ *
+ * Use after login/register/logout: those rotate the session (the JWT
+ * cookie), which invalidates the CSRF token bound to the previous session
+ * identifier, so the next mutating request would otherwise be 403'd.
+ * Clears the stale token first, then fetches a fresh one. Safe to call
+ * when no instance is mounted (fetch only; the instance refreshes on mount).
+ */
+export async function refreshCsrfToken() {
+  if (mountedInstance) {
+    mountedInstance.clear();
+    return mountedInstance.refresh();
+  }
+  try {
+    const res = await axios.get("/api/v1/csrf-token");
+    return res.data.csrfToken || null;
+  } catch {
+    return null;
+  }
+}

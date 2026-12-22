@@ -1,4 +1,5 @@
 import axios from "axios";
+import { refreshCsrfToken } from "../hooks/useCsrfToken";
 
 export const login = (email, password) => async (dispatch) => {
   try {
@@ -18,6 +19,12 @@ export const login = (email, password) => async (dispatch) => {
       type: "LoginUserSuccess",
       payload: data.user,
     });
+
+    // Login rotates the session (new JWT cookie) → the CSRF token bound to
+    // the previous session is now stale. Fetch a fresh one so the next
+    // mutating request isn't 403'd.
+    await refreshCsrfToken();
+
   } catch (error) {
     dispatch({
       type: "LoginUserFailure",
@@ -40,6 +47,10 @@ export const register = (userData) => async (dispatch) => {
       type: "RegisterUserSuccess",
       payload: data.user,
     });
+
+    // Register creates a session → refresh CSRF token bound to it.
+    await refreshCsrfToken();
+
   } catch (error) {
     dispatch({
       type: "RegisterUserFailure",
@@ -80,6 +91,11 @@ export const logoutUser = () => async (dispatch) => {
     dispatch({
       type: "LogoutUserSuccess",
     });
+
+    // Logout clears the session → previous CSRF token is stale. Refresh so
+    // subsequent mutations (e.g. re-login flows) carry a valid token.
+    await refreshCsrfToken();
+
   } catch (error) {
     dispatch({
       type: "LogoutUserFailure",
