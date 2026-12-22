@@ -22,7 +22,7 @@ const {
 } = require("../controllers/couponController");
 const { couponLimiter } = require("../middleware/couponLimiter");
 const { isAuthenticatedUser, authorizeRoles, optionalAuth } = require("../middleware/auth");
-const { cache, invalidateCache } = require("../middleware/cache");
+const { invalidateCache } = require("../middleware/cache");
 const {
   validateCreateCoupon,
   validateUpdateCoupon,
@@ -41,8 +41,8 @@ const invalidateCouponCache = invalidateCache("coupon");
 // users because the engine treats isFirstOrder=undefined as "no constraint".
 const publicRouter = express.Router();
 publicRouter.post("/validate", couponLimiter, optionalAuth, validateCoupon);
-publicRouter.get("/available", optionalAuth, cache("coupons", 60), getAvailableCoupons);
-publicRouter.get("/best-deal", optionalAuth, cache("coupons", 60), getBestDeal);
+publicRouter.get("/available", optionalAuth, getAvailableCoupons);
+publicRouter.get("/best-deal", optionalAuth, getBestDeal);
 
 // ─── Admin ──────────────────────────────────────────────────────────────────
 const adminRouter = express.Router();
