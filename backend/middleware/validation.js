@@ -384,7 +384,7 @@ exports.validateCreateOrder = [
   body("orderItems")
     .notEmpty()
     .withMessage("Order items are required")
-    .isArray({ min: 1 })
+    .isArray({ min: 1, max: 100 })
     .withMessage("At least one order item is required"),
 
   body("orderItems.*.name")
@@ -544,7 +544,7 @@ exports.validatePayment = [
   body("orderItems")
     .notEmpty()
     .withMessage("orderItems is required")
-    .isArray({ min: 1 })
+    .isArray({ min: 1, max: 100 })
     .withMessage("At least one order item is required"),
 
   body("orderItems.*.product")
@@ -648,7 +648,9 @@ exports.validateGuestOrder = [
 
   body("shippingInfo").isObject().withMessage("Shipping information must be an object"),
 
-  body("orderItems").isArray({ min: 1 }).withMessage("At least one order item is required"),
+  body("orderItems")
+    .isArray({ min: 1, max: 100 })
+    .withMessage("At least one order item is required"),
 
   this.handleValidationErrors,
 ];

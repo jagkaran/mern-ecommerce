@@ -11,6 +11,10 @@ const paymentService = require("./paymentService");
 const emailService = require("./emailService");
 const { mintClaimToken } = require("./claimService");
 
+// Hard cap on line items per order: stops runaway payloads from blocking
+// the event loop and bounds coupon/stock work per order.
+const MAX_ORDER_ITEMS = 100;
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Section 1: Cart Validation
 // ─────────────────────────────────────────────────────────────────────────────
@@ -276,6 +280,10 @@ async function createOrder(
 
   if (!Array.isArray(orderItems) || orderItems.length === 0) {
     throw new ErrorHandler("At least one order item is required", 400);
+  }
+
+  if (orderItems.length > MAX_ORDER_ITEMS) {
+    throw new ErrorHandler(`Order too large: maximum ${MAX_ORDER_ITEMS} items per order`, 400);
   }
 
   // 1. Validate cart
