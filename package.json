@@ -121,7 +121,6 @@
     "express-validator": "^7.3.2",
     "express-xss-sanitizer": "^2.0.2",
     "file-type": "^22.3.0",
-    "form-data": "^4.0.6",
     "helmet": "^9.0.0",
     "ioredis": "^6.2.0",
     "jsonwebtoken": "^9.0.2",
