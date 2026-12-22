@@ -53,8 +53,14 @@ const userSchema = new mongoose.Schema({
     // module load and every user would get the same timestamp.
     default: Date.now,
   },
-  resetPasswordToken: String,
-  resetPasswordExpire: Date,
+  resetPasswordToken: {
+    type: String,
+    select: false, // never leak password-reset token in query results or JSON
+  },
+  resetPasswordExpire: {
+    type: Date,
+    select: false, // never leak password-reset expiry in query results or JSON
+  },
   wishlist: [
     {
       product: {
@@ -73,6 +79,26 @@ const userSchema = new mongoose.Schema({
 // Only non-unique secondary indexes go here.
 // The email unique index is managed by the schema field definition above.
 userSchema.index({ createdAt: -1 }); // For sorting by creation date
+
+/**
+ * Strip secrets from any JSON serialization of a user document
+ * (res.json({ user }), res.send(user), etc.). select: false already keeps
+ * password/reset fields out of query projections, but an explicitly selected
+ * document (e.g. login with .select("+password")) would still serialize them,
+ * so the transform is the single enforcement point.
+ *
+ * @param {object} doc - Mongoose document being serialized
+ * @param {object} ret - Plain object about to be JSON-serialized
+ * @returns {object} ret with secret fields removed
+ */
+userSchema.set("toJSON", {
+  transform: function (_doc, ret) {
+    delete ret.password;
+    delete ret.resetPasswordToken;
+    delete ret.resetPasswordExpire;
+    return ret;
+  },
+});
 
 // Mongoose 9 removed the `next` callback from middleware hooks; async functions
 // signal completion by returning a Promise. Returning `undefined` from an

@@ -178,13 +178,13 @@ describe("Characterization — GET /products (cache)", () => {
 });
 
 describe("Characterization — auth responses", () => {
-  it("login → 200, httpOnly cookie set, body.user includes password (S1)", async () => {
+  it("login → 200, httpOnly cookie set, body.user does NOT include password (S1 fixed via toJSON transform)", async () => {
     const res = await request(app)
       .post("/api/v1/login")
       .send({ email: `char_${ts}@example.com`, password: "Char@12345" });
     expect(res.status).toBe(200);
     expect(res.headers["set-cookie"]).toBeDefined();
-    expect(res.body.user).toHaveProperty("password");
+    expect(res.body.user).not.toHaveProperty("password");
   });
 
   it("GET /api/v1/me → 200 with cookie, user does NOT include password", async () => {
