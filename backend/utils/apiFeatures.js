@@ -15,12 +15,42 @@ class ApiFeatures {
     this.queryStr = queryStr;
   }
 
-  search() {
-    const keyword = this.queryStr.keyword
-      ? { name: { $regex: this.queryStr.keyword, $options: "i" } }
-      : {};
+  /**
+   * Max length for a search keyword. Longer values are treated as no-op
+   * instead of being compiled into a $regex — caps ReDoS/Regex DoS surface
+   * from attacker-controlled patterns.
+   * @const {number}
+   */
+  static MAX_KEYWORD_LENGTH = 100;
 
-    this.query = this.query.find({ ...keyword });
+  /**
+   * Escape regex metacharacters so a user-controlled keyword is matched
+   * literally inside a case-insensitive $regex (no regex injection).
+   * @param {string} keyword - Raw keyword from the query string
+   * @returns {string} Keyword safe to interpolate into a RegExp
+   */
+  static escapeKeyword(keyword) {
+    return String(keyword).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+
+  search() {
+    const rawKeyword = this.queryStr.keyword;
+    if (typeof rawKeyword !== "string" || rawKeyword.length === 0) {
+      this.query = this.query.find({});
+      return this;
+    }
+
+    // Cap keyword length before it ever reaches $regex.
+    if (rawKeyword.length > ApiFeatures.MAX_KEYWORD_LENGTH) {
+      this.query = this.query.find({}); // no-op match-all: refuse oversized keyword
+      return this;
+    }
+
+    const keyword = ApiFeatures.escapeKeyword(rawKeyword);
+
+    this.query = this.query.find({
+      name: { $regex: keyword, $options: "i" },
+    });
     return this;
   }
 

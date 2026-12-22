@@ -46,6 +46,20 @@ describe("ApiFeatures.search()", () => {
     const api = new ApiFeatures(q, { keyword: "SHOE" }).search();
     expect(api.query._find.name.$options).toBe("i");
   });
+
+  it("escapes regex metacharacters so keyword matches literally", () => {
+    const q   = mockQuery();
+    const api = new ApiFeatures(q, { keyword: "a.b*+?^${}()|[]\\" }).search();
+    expect(api.query._find).toEqual({
+      name: { $regex: "a\\.b\\*\\+\\?\\^\\$\\{\\}\\(\\)\\|\\[\\]\\\\", $options: "i" },
+    });
+  });
+
+  it("refuses oversized keyword (no $regex filter) to cap ReDoS surface", () => {
+    const q   = mockQuery();
+    const api = new ApiFeatures(q, { keyword: "a".repeat(101) }).search();
+    expect(api.query._find).toEqual({});
+  });
 });
 
 describe("ApiFeatures.filter()", () => {
