@@ -21,6 +21,7 @@ const logger = require("../utils/logger");
 const orderService = require("../services/orderService");
 const { claimGuestOrder } = require("../services/claimService");
 const sendToken = require("../utils/jwtToken");
+const { parsePagination } = require("../utils/pagination");
 const { estimateDelivery } = require("../services/deliveryEstimateService");
 
 /**
@@ -142,9 +143,7 @@ exports.getOrderDetails = catchAsyncErrors(async (req, res, next) => {
  * @returns {Promise<void>}
  */
 exports.getMyOrders = catchAsyncErrors(async (req, res, _next) => {
-  const page = Math.max(1, Number(req.query.page) || 1);
-  const limit = Math.min(50, Number(req.query.limit) || 10);
-  const skip = (page - 1) * limit;
+  const { page, limit, skip } = parsePagination(req, { defaultLimit: 10, maxLimit: 50 });
 
   const [orders, orderCount] = await Promise.all([
     Order.find({ user: req.user._id })
@@ -184,9 +183,7 @@ exports.getMyOrders = catchAsyncErrors(async (req, res, _next) => {
  * @returns {Promise<void>}
  */
 exports.getAllOrders = catchAsyncErrors(async (req, res, _next) => {
-  const page = Math.max(1, Number(req.query.page) || 1);
-  const limit = Math.min(100, Number(req.query.limit) || 20);
-  const skip = (page - 1) * limit;
+  const { page, limit, skip } = parsePagination(req, { defaultLimit: 20, maxLimit: 100 });
 
   const [orders, orderCount, aggResult] = await Promise.all([
     Order.find()
