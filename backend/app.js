@@ -267,7 +267,20 @@ app.use("/api", (_req, res) => {
 
 // Serve React build + SPA fallback — PRODUCTION ONLY.
 if (process.env.NODE_ENV?.toLowerCase() === "production") {
-  app.use(express.static(path.join(__dirname, "../frontend/build")));
+  // Hashed assets (index-DQ0UQA25.js) are immutable: cache for a year.
+  // index.html must never be cached so new deploys reach clients immediately.
+  app.use(
+    express.static(path.join(__dirname, "../frontend/build"), {
+      setHeaders: (res, filePath) => {
+        const file = filePath.split(/[/\\]/).pop();
+        if (file === "index.html") {
+          res.setHeader("Cache-Control", "no-cache");
+        } else if (/\.[a-f0-9]{8,}\./.test(file)) {
+          res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+        }
+      },
+    })
+  );
 
   // Express 5 uses path-to-regexp@8 which requires NAMED wildcards.
   // Bare "*" now throws TypeError: Missing parameter name at index 1: *.
