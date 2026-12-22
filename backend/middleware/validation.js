@@ -451,6 +451,11 @@ exports.validateCreateOrder = [
     .isLength({ max: 100 })
     .withMessage("Email is too long"),
 
+  body("currencyRate")
+    .optional()
+    .isFloat({ min: 0.000001 })
+    .withMessage("Currency rate must be a positive number"),
+
   // Client price fields were previously REQUIRED here. They are now
   // optional: pricing is computed server-side from trusted DB prices and
   // any client-supplied totals are ignored. Marking these fields optional
@@ -620,6 +625,16 @@ exports.validatePagination = [
     .isInt({ min: 1, max: 100 })
     .withMessage("Limit must be between 1 and 100"),
 
+  this.handleValidationErrors,
+];
+
+/**
+ * Review ID query validation — used by GET /reviews and DELETE /review
+ * to validate the productId and review id query parameters.
+ */
+exports.validateReviewId = [
+  query("productId").notEmpty().isMongoId().withMessage("Invalid product ID"),
+  query("id").notEmpty().isMongoId().withMessage("Invalid review ID"),
   this.handleValidationErrors,
 ];
 
