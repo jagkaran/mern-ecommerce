@@ -1,7 +1,8 @@
 "use strict";
 const mongoose = require("mongoose");
-const fs   = require("fs");
+const fs = require("fs");
 const path = require("path");
+
 module.exports = async function globalTeardown() {
   try {
     const uri = fs.readFileSync(path.join(__dirname, ".mongo-uri"), "utf8");
@@ -9,5 +10,10 @@ module.exports = async function globalTeardown() {
     await mongoose.connection.dropDatabase();
     await mongoose.connection.close();
   } catch (_) {}
-  try { fs.unlinkSync(path.join(__dirname, ".mongo-uri")); } catch (_) {}
+  try {
+    if (global.__MONGOD__) await global.__MONGOD__.stop();
+  } catch (_) {}
+  try {
+    fs.unlinkSync(path.join(__dirname, ".mongo-uri"));
+  } catch (_) {}
 };
