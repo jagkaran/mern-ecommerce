@@ -1,6 +1,6 @@
 "use strict";
 const mongoose = require("mongoose");
-const fs   = require("fs");
+const fs = require("fs");
 const path = require("path");
 
 beforeAll(async () => {
@@ -14,4 +14,6 @@ afterAll(async () => {
   for (const name of Object.keys(mongoose.connection.collections)) {
     await mongoose.connection.collections[name].deleteMany({});
   }
+  // The replset stays up for the whole run; mongoose is disconnected in
+  // globalTeardown once every suite has finished.
 });
