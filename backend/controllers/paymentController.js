@@ -1,11 +1,9 @@
 const catchAsyncErrors = require("../middleware/catchAsyncErrors");
 const ErrorHandler = require("../utils/errorHandler");
 const Order = require("../models/orderModel");
-const Product = require("../models/productModel");
 const logger = require("../utils/logger");
-const { computeOrderPricing } = require("../utils/pricing");
-const couponService = require("../services/couponService");
 const paymentService = require("../services/paymentService");
+const checkoutService = require("../services/checkoutService");
 
 /**
  * Create a Stripe PaymentIntent and return the client secret to the frontend.
@@ -36,66 +34,20 @@ exports.processPayment = catchAsyncErrors(async (req, res, next) => {
     return next(new ErrorHandler("orderItems is required", 400));
   }
 
-  // Pre-compute subtotal + categories + itemCount so the coupon's minSubtotal
-  // / minItems / firstOrderOnly / allowedCategories rules can be enforced
-  // (mirroring the order service's eligibility check).
-  const products = await Product.find({
-    _id: { $in: req.body.orderItems.map((i) => i.product) },
-  })
-    .select("price category")
-    .lean();
-  const productMap = new Map(products.map((p) => [p._id.toString(), p]));
-  let subtotal = 0;
-  let itemCount = 0;
-  const categories = new Set();
-  for (const item of req.body.orderItems) {
-    const product = productMap.get(String(item.product));
-    if (!product) {
-      return next(new ErrorHandler(`Product not found: ${item.product}`, 404));
-    }
-    const qty = Number(item.quantity) || 0;
-    subtotal += product.price * qty;
-    itemCount += qty;
-    if (product.category) categories.add(product.category);
-  }
-
-  // Resolve the optional coupon server-side (authoritative) — same path the
-  // order service uses, so the PaymentIntent amount matches the eventual
-  // /order/new verification. Skipped when no coupon is provided.
-  let coupon = null;
-  let couponDebug = "(none)";
-  if (req.body.couponCode) {
-    try {
-      const verdict = await couponService.evaluateForCart(req.body.couponCode, {
-        subtotal,
-        itemCount,
-        categories: [...categories],
-        productIds: req.body.orderItems.map((i) => String(i.product)),
-        user: req.user?._id || null,
-        isFirstOrder: undefined,
-      });
-      if (verdict.valid) {
-        coupon = verdict.coupon;
-        couponDebug = `${verdict.code} valid`;
-      } else {
-        couponDebug = `${verdict.code} invalid: ${verdict.reason}`;
-      }
-    } catch (e) {
-      couponDebug = `error: ${e.message}`;
-    }
-  }
-
-  let pricing;
+  let quoteResult;
   try {
-    pricing = await computeOrderPricing(req.body.orderItems, coupon);
+    quoteResult = await checkoutService.quote(req.body.orderItems, {
+      couponCode: req.body.couponCode,
+      userId: req.user?._id || null,
+    });
   } catch (err) {
     return next(err);
   }
 
-  const amountInCents = Math.round(pricing.totalPrice * 100);
+  const { amountInCents, couponReason } = quoteResult;
 
   logger.info(
-    `PaymentIntent mint: amount=${amountInCents} cents, coupon=${couponDebug}, items=${req.body.orderItems.length}`
+    `PaymentIntent mint: amount=${amountInCents} cents, coupon=${couponReason}, items=${req.body.orderItems.length}`
   );
 
   const myPayment = await paymentService.createPaymentIntent(amountInCents, {
