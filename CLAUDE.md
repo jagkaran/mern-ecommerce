@@ -270,6 +270,7 @@ const products = await Product.find()
 - `backend/utils/jwtToken.js` - JWT token utilities
 - `backend/utils/logger.js` - Winston logger
 - `backend/utils/transaction.js` - Transaction utilities
+- `backend/utils/pagination.js` - `parsePagination(req, {defaultLimit, maxLimit})` helper used by order/user controllers
 
 ### Documentation
 
