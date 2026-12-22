@@ -43,15 +43,13 @@ export default defineConfig({
       input: "index.html",
     },
   },
-  base: "./",
+  base: "/",
   resolve: {
     alias: { src: path.resolve(__dirname, "src") },
   },
   define: {
     "process.env.NODE_ENV": JSON.stringify(process.env.NODE_ENV || "development"),
-    "process.env.REACT_APP_SITE_URL": JSON.stringify(
-      process.env.REACT_APP_SITE_URL || ""
-    ),
+    "process.env.REACT_APP_SITE_URL": JSON.stringify(process.env.REACT_APP_SITE_URL || ""),
   },
   server: {
     port: 3000,
