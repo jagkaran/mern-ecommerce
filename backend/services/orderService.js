@@ -26,7 +26,7 @@ const MAX_ORDER_ITEMS = 100;
 async function validateCartItems(orderItems) {
   const productIds = [...new Set(orderItems.map((i) => String(i.product)))];
   const products = await Product.find({ _id: { $in: productIds } })
-    .select("name price stock category")
+    .select("name price stock category images")
     .lean();
 
   const productMap = new Map(products.map((p) => [p._id.toString(), p]));
@@ -162,7 +162,13 @@ async function persistOrder({
       [
         {
           shippingInfo,
-          orderItems,
+          orderItems: orderItems.map((item) => ({
+            name: item.product.name,
+            price: item.product.price,
+            quantity: item.quantity,
+            image: item.product.images?.[0]?.url || item.product.image || "",
+            product: item.product._id,
+          })),
           paymentInfo,
           itemPrice: pricing.itemPrice,
           taxPrice: pricing.taxPrice,
@@ -184,7 +190,7 @@ async function persistOrder({
     // hits a write conflict on commit and is retried by withTransactionAndRetry.
     for (const item of orderItems) {
       const result = await Product.findOneAndUpdate(
-        { _id: item.product, stock: { $gte: item.quantity } },
+        { _id: item.product._id, stock: { $gte: item.quantity } },
         { $inc: { stock: -item.quantity } },
         { session, returnDocument: "after", runValidators: true }
       );
@@ -313,10 +319,12 @@ async function createOrder(
   // 4. Verify payment
   await verifyPayment(paymentInfo, pricing.totalPrice);
 
-  // 5. Persist order
+  // 5. Persist order — embed DB-authoritative line items (name/price/image
+  //    from the product, quantity from the validated cart), never the raw
+  //    client array (B6).
   const result = await persistOrder({
     shippingInfo,
-    orderItems,
+    orderItems: cart.validatedItems,
     paymentInfo,
     pricing,
     coupon,
