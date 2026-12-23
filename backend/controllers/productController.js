@@ -16,6 +16,9 @@
  * @module backend/controllers/productController
  */
 
+const {
+  Types: { ObjectId },
+} = require("mongoose");
 const Product = require("../models/productModel");
 const Order = require("../models/orderModel");
 const Review = require("../models/reviewModel");
@@ -225,7 +228,7 @@ exports.getAdminProducts = catchAsyncErrors(async (req, res, _next) => {
  * @returns {Promise<void>}
  */
 exports.getProductDetails = catchAsyncErrors(async (req, res, next) => {
-  const product = await Product.findById(req.params.id);
+  const product = await Product.findById(new ObjectId(req.params.id));
   if (!product) {
     return next(new ErrorHandler("Product not found", 404));
   }
@@ -247,7 +250,7 @@ exports.getProductDetails = catchAsyncErrors(async (req, res, next) => {
  * @returns {Promise<void>}
  */
 exports.updateProduct = catchAsyncErrors(async (req, res, next) => {
-  let product = await Product.findById(req.params.id);
+  let product = await Product.findById(new ObjectId(req.params.id));
   if (!product) {
     return next(new ErrorHandler("Product not found", 404));
   }
@@ -263,7 +266,7 @@ exports.updateProduct = catchAsyncErrors(async (req, res, next) => {
     const imagesLinks = await storage.uploadMany(images, "products");
     fields.images = imagesLinks;
   }
-  product = await Product.findByIdAndUpdate(req.params.id, fields, {
+  product = await Product.findByIdAndUpdate(new ObjectId(req.params.id), fields, {
     returnDocument: "after",
     runValidators: true,
   });
@@ -286,7 +289,7 @@ exports.updateProduct = catchAsyncErrors(async (req, res, next) => {
  * @returns {Promise<void>}
  */
 exports.deleteProduct = catchAsyncErrors(async (req, res, next) => {
-  const product = await Product.findById(req.params.id);
+  const product = await Product.findById(new ObjectId(req.params.id));
   if (!product) {
     return next(new ErrorHandler("Product not found", 404));
   }
@@ -310,7 +313,7 @@ exports.deleteProduct = catchAsyncErrors(async (req, res, next) => {
  */
 exports.createProductReview = catchAsyncErrors(async (req, res, next) => {
   const { rating, comment, productId } = req.body;
-  const product = await Product.findById(productId);
+  const product = await Product.findById(new ObjectId(productId));
   if (!product) {
     return next(new ErrorHandler("Product not found", 404));
   }
@@ -318,7 +321,7 @@ exports.createProductReview = catchAsyncErrors(async (req, res, next) => {
   // Verified-purchase gate: only users who actually ordered this product
   const hasPurchased = await Order.exists({
     user: req.user._id,
-    "orderItems.product": productId,
+    "orderItems.product": new ObjectId(productId),
   });
   if (!hasPurchased) {
     return next(
@@ -327,7 +330,7 @@ exports.createProductReview = catchAsyncErrors(async (req, res, next) => {
   }
 
   const existingReview = await Review.findOne({
-    product: productId,
+    product: new ObjectId(productId),
     user: req.user._id,
   });
   if (existingReview) {
@@ -338,7 +341,7 @@ exports.createProductReview = catchAsyncErrors(async (req, res, next) => {
     await existingReview.save();
   } else {
     await Review.create({
-      product: productId,
+      product: new ObjectId(productId),
       user: req.user.id,
       profileImg: req.user.profilePic?.url || "",
       name: req.user.name,
@@ -350,7 +353,7 @@ exports.createProductReview = catchAsyncErrors(async (req, res, next) => {
 
   // Recalculate ratings from the Review collection.
   const stats = await Review.aggregate([
-    { $match: { product: productId } },
+    { $match: { product: new ObjectId(productId) } },
     {
       $group: {
         _id: null,
@@ -382,7 +385,7 @@ exports.createProductReview = catchAsyncErrors(async (req, res, next) => {
  * @returns {Promise<void>}
  */
 exports.getProductReviews = catchAsyncErrors(async (req, res, next) => {
-  const product = await Product.findById(req.query.id);
+  const product = await Product.findById(new ObjectId(req.query.id));
   if (!product) {
     return next(new ErrorHandler("Product not found", 404));
   }
@@ -402,12 +405,12 @@ exports.getProductReviews = catchAsyncErrors(async (req, res, next) => {
  * @returns {Promise<void>}
  */
 exports.deleteProductReview = catchAsyncErrors(async (req, res, next) => {
-  const product = await Product.findById(req.query.productId);
+  const product = await Product.findById(new ObjectId(req.query.productId));
   if (!product) {
     return next(new ErrorHandler("Product not found", 404));
   }
   const targetReview = await Review.findOne({
-    _id: req.query.id,
+    _id: new ObjectId(req.query.id),
     product: product._id,
   });
   if (!targetReview) {
@@ -419,7 +422,7 @@ exports.deleteProductReview = catchAsyncErrors(async (req, res, next) => {
   if (!isOwner && !isAdmin) {
     return next(new ErrorHandler("You are not authorized to delete this review", 403));
   }
-  await Review.deleteOne({ _id: req.query.id });
+  await Review.deleteOne({ _id: new ObjectId(req.query.id) });
 
   // Recalculate ratings from the Review collection.
   const stats = await Review.aggregate([
