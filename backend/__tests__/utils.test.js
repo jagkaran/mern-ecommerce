@@ -40,10 +40,10 @@ function mockQuery(initialDocs = []) {
 }
 
 describe("ApiFeatures.search()", () => {
-  it("adds $regex filter when keyword is present", () => {
+  it("adds $text filter when keyword is present", () => {
     const q = mockQuery();
     const api = new ApiFeatures(q, { keyword: "jersey" }).search();
-    expect(api.query._find).toEqual({ name: { $regex: "jersey", $options: "i" } });
+    expect(api.query._find).toEqual({ $text: { $search: "jersey" } });
   });
 
   it("passes empty filter when keyword is absent", () => {
@@ -52,21 +52,21 @@ describe("ApiFeatures.search()", () => {
     expect(api.query._find).toEqual({});
   });
 
-  it("is case-insensitive (options:i)", () => {
+  it("is case-insensitive by default ($text)", () => {
     const q = mockQuery();
     const api = new ApiFeatures(q, { keyword: "SHOE" }).search();
-    expect(api.query._find.name.$options).toBe("i");
+    expect(api.query._find.$text.$search).toBe("SHOE");
   });
 
-  it("escapes regex metacharacters so keyword matches literally", () => {
+  it("passes keyword through as-is (no regex escaping needed for $text)", () => {
     const q = mockQuery();
     const api = new ApiFeatures(q, { keyword: "a.b*+?^${}()|[]\\" }).search();
     expect(api.query._find).toEqual({
-      name: { $regex: "a\\.b\\*\\+\\?\\^\\$\\{\\}\\(\\)\\|\\[\\]\\\\", $options: "i" },
+      $text: { $search: "a.b*+?^${}()|[]\\" },
     });
   });
 
-  it("refuses oversized keyword (no $regex filter) to cap ReDoS surface", () => {
+  it("refuses oversized keyword (no $text filter) to cap DoS surface", () => {
     const q = mockQuery();
     const api = new ApiFeatures(q, { keyword: "a".repeat(101) }).search();
     expect(api.query._find).toEqual({});

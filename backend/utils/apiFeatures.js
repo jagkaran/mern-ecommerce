@@ -25,16 +25,6 @@ class ApiFeatures {
     return 100;
   }
 
-  /**
-   * Escape regex metacharacters so a user-controlled keyword is matched
-   * literally inside a case-insensitive $regex (no regex injection).
-   * @param {string} keyword - Raw keyword from the query string
-   * @returns {string} Keyword safe to interpolate into a RegExp
-   */
-  static escapeKeyword(keyword) {
-    return String(keyword).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  }
-
   search() {
     const rawKeyword = this.queryStr.keyword;
     if (typeof rawKeyword !== "string" || rawKeyword.length === 0) {
@@ -42,16 +32,18 @@ class ApiFeatures {
       return this;
     }
 
-    // Cap keyword length before it ever reaches $regex.
+    // Cap keyword length before it ever reaches $text.
     if (rawKeyword.length > ApiFeatures.MAX_KEYWORD_LENGTH) {
       this.query = this.query.find({}); // no-op match-all: refuse oversized keyword
       return this;
     }
 
-    const keyword = ApiFeatures.escapeKeyword(rawKeyword);
-
+    // $text full-text search against the text index on { name, description }
+    // (productModel.js:100). Stemming + stop-word handling give more relevant
+    // results than substring $regex matching. $text is case-insensitive by
+    // default and needs no regex escaping.
     this.query = this.query.find({
-      name: { $regex: keyword, $options: "i" },
+      $text: { $search: rawKeyword },
     });
     return this;
   }
