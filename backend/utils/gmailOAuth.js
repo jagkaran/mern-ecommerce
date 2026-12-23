@@ -54,8 +54,7 @@ function loadCredentials(credsPath) {
     // but the refresh-token exchange does — google verifies the original
     // redirect_uri matches. We store it here so the setup script can reuse it.
     redirectUri:
-      (Array.isArray(installed.redirect_uris) && installed.redirect_uris[0]) ||
-      "http://localhost",
+      (Array.isArray(installed.redirect_uris) && installed.redirect_uris[0]) || "http://localhost",
   };
 }
 
@@ -226,9 +225,7 @@ async function sendViaGmailApi({ user, accessToken, from, to, subject, text, htm
   });
   if (!res.ok) {
     const body = await res.text().catch(() => "");
-    throw new Error(
-      `Gmail API send failed: HTTP ${res.status} ${res.statusText} — ${body}`
-    );
+    throw new Error(`Gmail API send failed: HTTP ${res.status} ${res.statusText} — ${body}`);
   }
   return res.json();
 }

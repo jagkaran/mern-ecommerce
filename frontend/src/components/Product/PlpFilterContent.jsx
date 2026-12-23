@@ -1,9 +1,5 @@
 import { Box, Slider, Typography } from "@mui/material";
-import {
-  FilterGroup,
-  FilterOption,
-  GhostBtn,
-} from "../../design/primitives";
+import { FilterGroup, FilterOption, GhostBtn } from "../../design/primitives";
 
 const ratingLabels = ["Any", "1★+", "2★+", "3★+", "4★+", "5★"];
 
@@ -36,10 +32,7 @@ export default function PlpFilterContent({
 
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
-      <Typography
-        variant="overline"
-        sx={{ display: "block", color: "var(--t-neutral-500)" }}
-      >
+      <Typography variant="overline" sx={{ display: "block", color: "var(--t-neutral-500)" }}>
         Browse
       </Typography>
 

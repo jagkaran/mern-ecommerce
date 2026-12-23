@@ -9,6 +9,7 @@ export const addItemsToCart = (id, quantity) => async (dispatch) => {
       product: data.product._id,
       name: data.product.name,
       price: data.product.price,
+      category: data.product.category || "",
       image: data.product.images[0].url,
       stock: data.product.stock,
       quantity,

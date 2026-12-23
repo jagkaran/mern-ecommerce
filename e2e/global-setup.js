@@ -47,7 +47,10 @@ async function globalSetup(config) {
   await emailInput.fill("e2e-user@test.com");
 
   await page.getByRole("listitem", { name: /go to shipping/i }).click();
-  await page.getByLabel(/full name/i).first().waitFor({ timeout: 8000 });
+  await page
+    .getByLabel(/full name/i)
+    .first()
+    .waitFor({ timeout: 8000 });
 
   // Save storage state (cookies, localStorage) for reuse in tests
   console.log("[global-setup] Saving storage state...");

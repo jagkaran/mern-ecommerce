@@ -68,9 +68,9 @@ test("guest happy path places order + claim converts to user", async ({ page, re
   // Verify order shows in /orders
   // /orders 404s; the actual route is /myorders.
   await page.goto("/myorders");
-  await expect(
-    page.getByRole("heading", { name: /kept pieces/i })
-  ).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole("heading", { name: /kept pieces/i })).toBeVisible({
+    timeout: 10_000,
+  });
 });
 
 test("auth user skips guest CTA + email pre-filled", async ({ page }) => {
@@ -97,7 +97,5 @@ test("auth user skips guest CTA + email pre-filled", async ({ page }) => {
   // loaded. Allow 20s for the initial /me + state propagation.
   const emailInput = page.getByLabel(/email/i);
   await expect(emailInput).not.toHaveValue("", { timeout: 20_000 });
-  await expect(
-    page.getByRole("button", { name: /continue as guest/i })
-  ).toBeHidden();
+  await expect(page.getByRole("button", { name: /continue as guest/i })).toBeHidden();
 });

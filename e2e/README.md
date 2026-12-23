@@ -39,14 +39,14 @@ so the suite still passes cleanly in CI without them.
 
 ## Test Suites
 
-| File | Covers |
-|------|--------|
-| `auth.spec.js` | Sign-in, Register, Forgot Password |
-| `product.spec.js` | Home, Products listing, Search, PDP, review date regression |
-| `cart.spec.js` | Empty cart, Add to Cart |
-| `checkout.spec.js` | Shipping form validation (requires auth) |
-| `account.spec.js` | Profile, Update Password (requires auth) |
-| `admin.spec.js` | Dashboard, Products, Orders, Create Product form (requires admin auth) |
+| File               | Covers                                                                 |
+| ------------------ | ---------------------------------------------------------------------- |
+| `auth.spec.js`     | Sign-in, Register, Forgot Password                                     |
+| `product.spec.js`  | Home, Products listing, Search, PDP, review date regression            |
+| `cart.spec.js`     | Empty cart, Add to Cart                                                |
+| `checkout.spec.js` | Shipping form validation (requires auth)                               |
+| `account.spec.js`  | Profile, Update Password (requires auth)                               |
+| `admin.spec.js`    | Dashboard, Products, Orders, Create Product form (requires admin auth) |
 
 ## Regression Guards
 

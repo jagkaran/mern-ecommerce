@@ -27,16 +27,28 @@ const ADMIN_PAGES = [
   { path: "/admin/products", name: "Admin products", expect: /products/i },
   { path: "/admin/orders", name: "Admin orders", expect: /orders/i },
   { path: "/admin/users", name: "Admin users", expect: /users/i },
-  { path: "/admin/product/new", name: "Create product", expect: /create product|name|price|description/i },
+  {
+    path: "/admin/product/new",
+    name: "Create product",
+    expect: /create product|name|price|description/i,
+  },
 ];
 
 const USER_PAGES = [
   { path: "/account", name: "Account", expect: /profile|account|email/i },
-  { path: "/password/update", name: "Update password", expect: /old password|new password|password/i },
+  {
+    path: "/password/update",
+    name: "Update password",
+    expect: /old password|new password|password/i,
+  },
 ];
 
 const PUBLIC_DYNAMIC_PAGES = [
-  { path: "/products/laptop", name: "Search keyword", expect: /laptop|pieces made to live|collection/i },
+  {
+    path: "/products/laptop",
+    name: "Search keyword",
+    expect: /laptop|pieces made to live|collection/i,
+  },
   { path: "/wishlist", name: "Wishlist", expect: /wishlist|sign in to keep/i },
 ];
 
@@ -151,30 +163,20 @@ test.describe("JSON-LD rich snippets", () => {
     await page.goto(`/product/${productSlug}`, {
       waitUntil: "domcontentloaded",
     });
-    const jsonLd = await page
-      .locator('script[type="application/ld+json"]')
-      .first()
-      .textContent();
+    const jsonLd = await page.locator('script[type="application/ld+json"]').first().textContent();
     expect(jsonLd, "Product JSON-LD script content").toContain('"@type":"Product"');
     // AggregateRating is included only when the product has an avgRating
     // populated by the backend (some products store it as `ratings`).
     // Schema.org treats its presence as optional — assert only when present.
     if (jsonLd.includes('"AggregateRating"')) {
-      expect(jsonLd, "Product JSON-LD aggregateRating").toContain(
-        '"@type":"AggregateRating"'
-      );
+      expect(jsonLd, "Product JSON-LD aggregateRating").toContain('"@type":"AggregateRating"');
     }
   });
 
   test("Home injects Organization JSON-LD", async ({ page }) => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
-    const jsonLd = await page
-      .locator('script[type="application/ld+json"]')
-      .first()
-      .textContent();
-    expect(jsonLd, "Organization JSON-LD script content").toContain(
-      '"@type":"Organization"'
-    );
+    const jsonLd = await page.locator('script[type="application/ld+json"]').first().textContent();
+    expect(jsonLd, "Organization JSON-LD script content").toContain('"@type":"Organization"');
   });
 });
 

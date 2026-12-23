@@ -8,33 +8,25 @@ export const validators = {
     value?.toString().trim() ? "" : `${label} is required.`,
 
   email: (value) =>
-    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value?.trim())
-      ? ""
-      : "Enter a valid email address.",
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value?.trim()) ? "" : "Enter a valid email address.",
 
   password: (value) =>
     /^(?=.*[0-9])(?=.*[!@#$%^&*])[a-zA-Z0-9!@#$%^&*]{6,16}$/.test(value)
       ? ""
       : "Password must be 6\u201316 characters with at least one number and one special character.",
 
-  confirmPassword: (value, original) =>
-    value === original ? "" : "Passwords do not match.",
+  confirmPassword: (value, original) => (value === original ? "" : "Passwords do not match."),
 
   phone: (value) =>
     /^\d{10}$/.test(value?.trim()) ? "" : "Phone number must be exactly 10 digits.",
 
-  zip: (value) =>
-    /^\d{4,10}$/.test(value?.trim()) ? "" : "Enter a valid ZIP / Postal code.",
+  zip: (value) => (/^\d{4,10}$/.test(value?.trim()) ? "" : "Enter a valid ZIP / Postal code."),
 
   minLength: (value, min, label = "This field") =>
-    (value?.trim().length ?? 0) >= min
-      ? ""
-      : `${label} must be at least ${min} characters.`,
+    (value?.trim().length ?? 0) >= min ? "" : `${label} must be at least ${min} characters.`,
 
   maxLength: (value, max, label = "This field") =>
-    (value?.trim().length ?? 0) <= max
-      ? ""
-      : `${label} must be at most ${max} characters.`,
+    (value?.trim().length ?? 0) <= max ? "" : `${label} must be at most ${max} characters.`,
 
   positiveNumber: (value, label = "Value") =>
     Number(value) > 0 ? "" : `${label} must be greater than 0.`,

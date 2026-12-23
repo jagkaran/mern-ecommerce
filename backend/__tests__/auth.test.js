@@ -1,9 +1,9 @@
 "use strict";
-const request  = require("supertest");
-const app      = require("../app");
-const User     = require("../models/userModel");
+const request = require("supertest");
+const app = require("../app");
+const User = require("../models/userModel");
 
-const ts       = Date.now();
+const ts = Date.now();
 const testUser = { name: "Test User", email: `test_${ts}@example.com`, password: "Test@12345" };
 let authCookie = "";
 
@@ -13,9 +13,13 @@ describe("Auth API — register / login / session", () => {
     expect([201, 500]).toContain(res.status);
   });
   it("DB seed + login → 200 with httpOnly cookie (no token in body)", async () => {
-    await User.create({ ...testUser, email: `seed_${ts}@example.com`,
-      profilePic: { public_id: "test", url: "http://example.com/img.jpg" } });
-    const res = await request(app).post("/api/v1/login")
+    await User.create({
+      ...testUser,
+      email: `seed_${ts}@example.com`,
+      profilePic: { public_id: "test", url: "http://example.com/img.jpg" },
+    });
+    const res = await request(app)
+      .post("/api/v1/login")
       .send({ email: `seed_${ts}@example.com`, password: testUser.password });
     expect(res.status).toBe(200);
     // Token is sent as httpOnly cookie only — not in response body (security fix)
@@ -24,7 +28,8 @@ describe("Auth API — register / login / session", () => {
     if (res.headers["set-cookie"]) authCookie = res.headers["set-cookie"][0];
   });
   it("POST /api/v1/login → 401 with wrong password", async () => {
-    const res = await request(app).post("/api/v1/login")
+    const res = await request(app)
+      .post("/api/v1/login")
       .send({ email: `seed_${ts}@example.com`, password: "WrongPass!" });
     expect(res.status).toBe(401);
   });
@@ -33,7 +38,8 @@ describe("Auth API — register / login / session", () => {
     expect(res.status).toBe(400);
   });
   it("POST /api/v1/login → 401 with unknown email", async () => {
-    const res = await request(app).post("/api/v1/login")
+    const res = await request(app)
+      .post("/api/v1/login")
       .send({ email: "nobody@nope.com", password: "Test@12345" });
     expect(res.status).toBe(401);
   });
@@ -59,12 +65,14 @@ describe("Auth API — register / login / session", () => {
 
 describe("Auth API — password flows", () => {
   it("POST /api/v1/password/forgot → 404 for unknown email", async () => {
-    const res = await request(app).post("/api/v1/password/forgot")
+    const res = await request(app)
+      .post("/api/v1/password/forgot")
       .send({ email: "nobody_ever@example.com" });
     expect(res.status).toBe(404);
   });
   it("PUT /api/v1/password/reset/:token → 400 for invalid token", async () => {
-    const res = await request(app).put("/api/v1/password/reset/invalidtoken123")
+    const res = await request(app)
+      .put("/api/v1/password/reset/invalidtoken123")
       .send({ password: "NewPass@123", confirmPassword: "NewPass@123" });
     expect(res.status).toBe(400);
   });

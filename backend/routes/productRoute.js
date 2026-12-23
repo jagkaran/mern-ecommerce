@@ -21,6 +21,7 @@ const {
   validateUpdateProduct,
   validateProductReview,
   validateProductId,
+  validateReviewId,
 } = require("../middleware/validation");
 
 // Invalidate all product-related cache entries after any mutation.
@@ -41,16 +42,17 @@ router.put(
   invalidateProductCache,
   createProductReview
 );
-router.get("/reviews",  isAuthenticatedUser, getProductReviews);
-router.delete("/review", isAuthenticatedUser, invalidateProductCache, deleteProductReview);
+router.get("/reviews", isAuthenticatedUser, validateReviewId, getProductReviews);
+router.delete(
+  "/review",
+  isAuthenticatedUser,
+  validateReviewId,
+  invalidateProductCache,
+  deleteProductReview
+);
 
 // ─── Admin routes ───────────────────────────────────────────────────────────
-router.get(
-  "/admin/products",
-  isAuthenticatedUser,
-  authorizeRoles("admin"),
-  getAdminProducts
-);
+router.get("/admin/products", isAuthenticatedUser, authorizeRoles("admin"), getAdminProducts);
 
 router.post(
   "/admin/product/new",

@@ -4,10 +4,9 @@
 // model in atomic transactions; the engine (couponEngine.js) does the pure
 // rules math.
 //
-// Important: `redemptions` is a growing embedded array. For very high-volume
-// stores you'd promote this to a sibling collection, but at the scale we
-// expect (thousands of orders, not millions) the array stays cheap to query
-// and gives us order-level attribution without a join.
+// Redemptions now live in a standalone Redemption collection (C6b) rather than
+// an embedded array, so each redemption is a first-class document with its own
+// index and lifecycle.
 
 const mongoose = require("mongoose");
 
@@ -36,17 +35,6 @@ const eligibilitySchema = new mongoose.Schema(
     allowedCategories: { type: [String], default: [] },
     allowedProducts: { type: [mongoose.Schema.Types.ObjectId], default: [], ref: "Product" },
     usageLimitPerUser: { type: Number, default: null, min: 1 },
-  },
-  { _id: false }
-);
-
-const redemptionSchema = new mongoose.Schema(
-  {
-    user: { type: mongoose.Schema.ObjectId, ref: "User", default: null },
-    email: { type: String, default: null, lowercase: true, trim: true },
-    orderId: { type: mongoose.Schema.ObjectId, ref: "Order", required: true },
-    discountAmount: { type: Number, required: true, min: 0 },
-    at: { type: Date, default: Date.now },
   },
   { _id: false }
 );
@@ -88,8 +76,8 @@ const couponSchema = new mongoose.Schema(
     active: { type: Boolean, default: true, index: true },
     stackPolicy: { type: String, enum: ["best", "first", "none", "allow"], default: "best" },
 
-    // Per-coupon redemption log. select:false keeps it out of list payloads.
-    redemptions: { type: [redemptionSchema], default: [], select: false },
+    // Per-coupon redemption log is now in the standalone Redemption collection.
+    // Kept off this schema intentionally — no embedded array.
 
     createdBy: { type: mongoose.Schema.ObjectId, ref: "User", default: null },
   },
@@ -100,12 +88,9 @@ const couponSchema = new mongoose.Schema(
 // and /best-deal — avoids a collection scan once we have many coupons.
 couponSchema.index({ active: 1, startAt: 1, endAt: 1 });
 
-// Strip server-only fields (redemptions, internal flags) when sending to the
-// client. Wire-format safety: callers should never receive what we mark here.
+// Strip server-only fields when sending to the client.
 couponSchema.methods.toClientJSON = function toClientJSON() {
-  const obj = this.toObject({ versionKey: false });
-  delete obj.redemptions;
-  return obj;
+  return this.toObject({ versionKey: false });
 };
 
 module.exports = mongoose.model("Coupon", couponSchema);

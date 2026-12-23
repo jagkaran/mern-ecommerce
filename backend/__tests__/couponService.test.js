@@ -4,6 +4,7 @@
 
 const couponService = require("../services/couponService");
 const Coupon = require("../models/couponModel");
+const Redemption = require("../models/redemptionModel");
 const mongoose = require("mongoose");
 
 const baseBody = (overrides = {}) => ({
@@ -19,6 +20,7 @@ const baseBody = (overrides = {}) => ({
 
 afterEach(async () => {
   await Coupon.deleteMany({ code: { $regex: /^(PROMO|NEW|VAL|ERR)/ } });
+  await Redemption.deleteMany({});
 });
 
 describe("couponService — bestDeal empty result", () => {
@@ -99,12 +101,13 @@ describe("couponService — redeemInTransaction", () => {
       discountAmount: 0,
       session,
     });
-    const after = await Coupon.findOne({ code: "VALRED1" }).select("+redemptions");
-    expect(after.usedCount).toBe(2);
-    expect(after.redemptions).toHaveLength(2);
-    expect(after.redemptions[0].orderId.toString()).toBe(orderId1.toString());
-    expect(after.redemptions[1].orderId.toString()).toBe(orderId2.toString());
-    expect(after.redemptions[1].discountAmount).toBe(0);
+    const coupon = await Coupon.findOne({ code: "VALRED1" });
+    expect(coupon.usedCount).toBe(2);
+    const redemptions = await Redemption.find({ coupon: coupon._id }).sort({ at: 1 });
+    expect(redemptions).toHaveLength(2);
+    expect(redemptions[0].orderId.toString()).toBe(orderId1.toString());
+    expect(redemptions[1].orderId.toString()).toBe(orderId2.toString());
+    expect(redemptions[1].discountAmount).toBe(0);
     await session.endSession();
   });
 
@@ -127,39 +130,18 @@ describe("couponService — redeemInTransaction", () => {
 
 describe("couponService — getAnalytics sort", () => {
   it("sorts redemptionsByDay ascending and slices to 30 days", async () => {
-    // Seed two coupons with redemptions on different days so the comparator
-    // branch (a < b) is hit on both true and false paths.
-    const c1 = await Coupon.create(
-      baseBody({
-        code: "VALA1",
-        discountValue: 5,
-        redemptions: [
-          {
-            orderId: new mongoose.Types.ObjectId(),
-            at: new Date("2026-01-02T10:00:00Z"),
-            discountAmount: 1,
-          },
-          {
-            orderId: new mongoose.Types.ObjectId(),
-            at: new Date("2026-01-01T10:00:00Z"),
-            discountAmount: 1,
-          },
-        ],
-      })
-    );
-    await Coupon.create(
-      baseBody({
-        code: "VALB2",
-        discountValue: 5,
-        redemptions: [
-          {
-            orderId: new mongoose.Types.ObjectId(),
-            at: new Date("2026-01-03T10:00:00Z"),
-            discountAmount: 1,
-          },
-        ],
-      })
-    );
+    // Seed two coupons with Redemption documents on different days so the
+    // comparator branch (a < b) is hit on both true and false paths.
+    const c1 = await Coupon.create(baseBody({ code: "VALA1", discountValue: 5 }));
+    const c2 = await Coupon.create(baseBody({ code: "VALB2", discountValue: 5 }));
+    const o1 = new mongoose.Types.ObjectId();
+    const o2 = new mongoose.Types.ObjectId();
+    const o3 = new mongoose.Types.ObjectId();
+    await Redemption.create([
+      { coupon: c1._id, orderId: o1, at: new Date("2026-01-02T10:00:00Z"), discountAmount: 1 },
+      { coupon: c1._id, orderId: o2, at: new Date("2026-01-01T10:00:00Z"), discountAmount: 1 },
+      { coupon: c2._id, orderId: o3, at: new Date("2026-01-03T10:00:00Z"), discountAmount: 1 },
+    ]);
 
     const analytics = await couponService.getAnalytics();
     expect(analytics.redemptionsByDay.length).toBeGreaterThan(1);

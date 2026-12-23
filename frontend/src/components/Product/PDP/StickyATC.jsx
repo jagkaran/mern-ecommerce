@@ -51,8 +51,16 @@ function StickyATC({
   return (
     <>
       <style>{css}</style>
-      <div className="pdp__sticky-atc pdp__sticky-atc--visible" role="region" aria-label="Add to cart">
-        <Headline level="2xl" sx={{ fontFamily: "var(--t-fontFamily-display)" }} className="pdp__sticky-price">
+      <div
+        className="pdp__sticky-atc pdp__sticky-atc--visible"
+        role="region"
+        aria-label="Add to cart"
+      >
+        <Headline
+          level="2xl"
+          sx={{ fontFamily: "var(--t-fontFamily-display)" }}
+          className="pdp__sticky-price"
+        >
           {fmt(price)}
         </Headline>
         <QtyStepper

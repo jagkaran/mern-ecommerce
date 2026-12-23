@@ -65,7 +65,7 @@ describe("emailTemplates.passwordResetHtml", () => {
     });
     expect(html).not.toContain("<script>alert(1)</script>");
     expect(html).toContain("&lt;script&gt;");
-    expect(html).not.toContain('<img onerror=x>');
+    expect(html).not.toContain("<img onerror=x>");
   });
 });
 

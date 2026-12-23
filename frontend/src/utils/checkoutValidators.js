@@ -26,10 +26,14 @@ export function validatePhone(v) {
 
 export function validateField(name, value, country) {
   switch (name) {
-    case "email": return validateEmail(value);
+    case "email":
+      return validateEmail(value);
     case "postal":
-    case "zip":   return validatePostal(value, country);
-    case "phone": return validatePhone(value);
-    default: return null;
+    case "zip":
+      return validatePostal(value, country);
+    case "phone":
+      return validatePhone(value);
+    default:
+      return null;
   }
 }

@@ -95,7 +95,11 @@ test.describe("Insufficient stock guard", () => {
 
   test("order with quantity above stock is rejected 400 before payment", async () => {
     // Fresh CSRF for the mutation.
-    const res = await rawReq({ path: "/api/v1/csrf-token", method: "GET", headers: authHeaders(jar) });
+    const res = await rawReq({
+      path: "/api/v1/csrf-token",
+      method: "GET",
+      headers: authHeaders(jar),
+    });
     setCookie(jar, res.cookies);
 
     const orderRes = await rawReq(
@@ -133,7 +137,11 @@ test.describe("Insufficient stock guard", () => {
 
   test("order at exactly available stock passes the stock guard", async () => {
     // Fresh CSRF for the mutation.
-    const res = await rawReq({ path: "/api/v1/csrf-token", method: "GET", headers: authHeaders(jar) });
+    const res = await rawReq({
+      path: "/api/v1/csrf-token",
+      method: "GET",
+      headers: authHeaders(jar),
+    });
     setCookie(jar, res.cookies);
 
     const orderRes = await rawReq(

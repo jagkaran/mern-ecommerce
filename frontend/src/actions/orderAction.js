@@ -1,4 +1,5 @@
 import axios from "axios";
+import { apiErrorMessage } from "../utils/apiErrorMessage";
 
 export const createOrder = (order) => async (dispatch) => {
   try {
@@ -67,7 +68,7 @@ export const getOrderDetails = (id) => async (dispatch) => {
   } catch (error) {
     dispatch({
       type: "OrderDetailsFail",
-      payload: error.response.data.message,
+      payload: apiErrorMessage(error),
     });
   }
 };
@@ -85,7 +86,7 @@ export const getAllOrders = () => async (dispatch) => {
   } catch (error) {
     dispatch({
       type: "AllOrdersFail",
-      payload: error.response.data.message,
+      payload: apiErrorMessage(error),
     });
   }
 };
@@ -100,17 +101,13 @@ export const updateOrder = (id, order) => async (dispatch) => {
         "Content-Type": "application/json",
       },
     };
-    const { data } = await axios.put(
-      `/api/v1/admin/order/${id}`,
-      order,
-      config
-    );
+    const { data } = await axios.put(`/api/v1/admin/order/${id}`, order, config);
 
     dispatch({ type: "UpdateOrderSuccess", payload: data.success });
   } catch (error) {
     dispatch({
       type: "UpdateOrderFail",
-      payload: error.response.data.message,
+      payload: apiErrorMessage(error),
     });
   }
 };
@@ -126,7 +123,7 @@ export const deleteOrder = (id) => async (dispatch) => {
   } catch (error) {
     dispatch({
       type: "DeleteOrderFail",
-      payload: error.response.data.message,
+      payload: apiErrorMessage(error),
     });
   }
 };

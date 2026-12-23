@@ -1,12 +1,12 @@
-import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
+import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
 
 export const apiSlice = createApi({
-  reducerPath: 'api',
+  reducerPath: "api",
   baseQuery: fetchBaseQuery({
-    baseUrl: '/',
-    credentials: 'include', // send cookies for auth & CSRF
+    baseUrl: "/",
+    credentials: "include", // send cookies for auth & CSRF
   }),
-  tagTypes: ['Product', 'Order', 'User'],
+  tagTypes: ["Product", "Order", "User"],
   endpoints: () => ({}),
 });
 

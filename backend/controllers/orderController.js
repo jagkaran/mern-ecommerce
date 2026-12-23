@@ -21,6 +21,7 @@ const logger = require("../utils/logger");
 const orderService = require("../services/orderService");
 const { claimGuestOrder } = require("../services/claimService");
 const sendToken = require("../utils/jwtToken");
+const { parsePagination } = require("../utils/pagination");
 const { estimateDelivery } = require("../services/deliveryEstimateService");
 
 /**
@@ -70,15 +71,24 @@ exports.createOrder = catchAsyncErrors(async (req, res, _next) => {
   );
 
   // Authenticated users get order; guests get order + claim token
+  const orderDoc = req.user ? result : result.order;
   if (req.user) {
-    res.status(201).json({ success: true, order: result });
+    res.status(201).json({ success: true, order: orderDoc });
   } else {
     res.status(201).json({
       success: true,
-      order: result.order,
+      order: orderDoc,
       claimToken: result.claimToken,
     });
   }
+
+  // C2: confirmation email after the response — SMTP latency/timeouts never
+  // block the client. Fire-and-forget, errors logged only.
+  orderService
+    .sendOrderConfirmationAfterCreate(orderDoc, req.user ? req.user._id : null, guestEmail)
+    .catch((error) => {
+      logger.warn(`Post-response order confirmation failed: ${error.message}`);
+    });
 });
 
 /**
@@ -105,18 +115,13 @@ exports.getOrderDetails = catchAsyncErrors(async (req, res, next) => {
     if (req.user.role !== "admin") {
       return next(new ErrorHandler("Claim this order first to view details.", 403));
     }
-  } else if (
-    order.user._id.toString() !== req.user._id.toString() &&
-    req.user.role !== "admin"
-  ) {
+  } else if (order.user._id.toString() !== req.user._id.toString() && req.user.role !== "admin") {
     return next(new ErrorHandler("You are not authorized to view this order", 403));
   }
 
   // Compute estimated delivery date using shipping country
   const countryCode = order.shippingInfo?.country;
-  const estimatedDelivery = countryCode
-    ? await estimateDelivery(countryCode)
-    : null;
+  const estimatedDelivery = countryCode ? await estimateDelivery(countryCode) : null;
 
   // Attach estimated delivery as virtual field without mutating DB document
   const orderWithETA = order.toObject
@@ -138,13 +143,13 @@ exports.getOrderDetails = catchAsyncErrors(async (req, res, next) => {
  * @returns {Promise<void>}
  */
 exports.getMyOrders = catchAsyncErrors(async (req, res, _next) => {
-  const page = Math.max(1, Number(req.query.page) || 1);
-  const limit = Math.min(50, Number(req.query.limit) || 10);
-  const skip = (page - 1) * limit;
+  const { page, limit, skip } = parsePagination(req, { defaultLimit: 10, maxLimit: 50 });
 
   const [orders, orderCount] = await Promise.all([
     Order.find({ user: req.user._id })
-      .select('shippingInfo orderItems paymentInfo itemPrice taxPrice shippingPrice totalPrice orderStatus paidAt deliveredAt createdAt currency currencyRate')
+      .select(
+        "shippingInfo orderItems paymentInfo itemPrice taxPrice shippingPrice totalPrice orderStatus paidAt deliveredAt createdAt currency currencyRate"
+      )
       .lean()
       .sort({ createdAt: -1 })
       .skip(skip)
@@ -178,13 +183,13 @@ exports.getMyOrders = catchAsyncErrors(async (req, res, _next) => {
  * @returns {Promise<void>}
  */
 exports.getAllOrders = catchAsyncErrors(async (req, res, _next) => {
-  const page = Math.max(1, Number(req.query.page) || 1);
-  const limit = Math.min(100, Number(req.query.limit) || 20);
-  const skip = (page - 1) * limit;
+  const { page, limit, skip } = parsePagination(req, { defaultLimit: 20, maxLimit: 100 });
 
   const [orders, orderCount, aggResult] = await Promise.all([
     Order.find()
-      .select('shippingInfo orderItems paymentInfo itemPrice taxPrice shippingPrice totalPrice orderStatus paidAt deliveredAt createdAt user currency currencyRate')
+      .select(
+        "shippingInfo orderItems paymentInfo itemPrice taxPrice shippingPrice totalPrice orderStatus paidAt deliveredAt createdAt user currency currencyRate"
+      )
       .lean()
       .sort({ createdAt: -1 })
       .skip(skip)

@@ -23,6 +23,17 @@ jest.mock("../utils/transaction", () => ({
       await session.endSession();
     }
   },
+  // orderService (B6) imports withTransactionAndRetry; single-node mock has no
+  // replica-set transaction to retry, so a plain session stand-in suffices.
+  withTransactionAndRetry: async (fn) => {
+    const mockMongoose = require("mongoose");
+    const session = await mockMongoose.startSession();
+    try {
+      return await fn(session);
+    } finally {
+      await session.endSession();
+    }
+  },
 }));
 
 jest.mock("../services/paymentService", () => ({

@@ -47,9 +47,7 @@ function escapeHtml(str) {
 function formatMoney(amount, currency = "USD") {
   const safeAmount = Number.isFinite(Number(amount)) ? Number(amount) : 0;
   try {
-    return new Intl.NumberFormat("en-US", { style: "currency", currency }).format(
-      safeAmount
-    );
+    return new Intl.NumberFormat("en-US", { style: "currency", currency }).format(safeAmount);
   } catch {
     return `${currency} ${safeAmount.toFixed(2)}`;
   }
@@ -168,9 +166,11 @@ function orderItemsTableHtml({ items, currency }) {
             <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
               <tr>
                 <td valign="top" width="64" style="padding-right:12px;">
-                  ${imgUrl
-                    ? `<img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(item.name || "")}" width="64" height="64" style="display:block;border-radius:6px;border:1px solid ${BRAND.border};object-fit:cover;">`
-                    : `<div style="width:64px;height:64px;background-color:${BRAND.bg};border:1px solid ${BRAND.border};border-radius:6px;"></div>`}
+                  ${
+                    imgUrl
+                      ? `<img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(item.name || "")}" width="64" height="64" style="display:block;border-radius:6px;border:1px solid ${BRAND.border};object-fit:cover;">`
+                      : `<div style="width:64px;height:64px;background-color:${BRAND.bg};border:1px solid ${BRAND.border};border-radius:6px;"></div>`
+                  }
                 </td>
                 <td valign="top" style="font-family:${BRAND.fontBody};font-size:14px;color:${BRAND.text};">
                   <div style="font-weight:600;color:${BRAND.text};">${escapeHtml(item.name || "Item")}</div>
@@ -264,7 +264,8 @@ function orderConfirmationText({ name, order, currency, orderUrl }) {
     "",
     "Items:",
     ...items.map(
-      (i) => `  - ${i.name} x${i.quantity} — ${formatMoney(Number(i.price) * Number(i.quantity), currency)}`
+      (i) =>
+        `  - ${i.name} x${i.quantity} — ${formatMoney(Number(i.price) * Number(i.quantity), currency)}`
     ),
     "",
     orderUrl ? `View your order: ${orderUrl}` : "",

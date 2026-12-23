@@ -22,6 +22,7 @@ const crypto = require("crypto");
 const storage = require("../services/storageService");
 const logger = require("../utils/logger");
 const { isValidObjectId } = require("../utils/validators");
+const { parsePagination } = require("../utils/pagination");
 
 /**
  * Delete user avatar from Cloudinary (best-effort).
@@ -229,9 +230,8 @@ exports.updateProfile = catchAsyncErrors(async (req, res, next) => {
 });
 
 exports.getAllUsers = catchAsyncErrors(async (req, res, _next) => {
-  const page = Math.max(1, Number(req.query.page) || 1);
-  const limit = Math.min(100, Number(req.query.limit) || 20);
-  const skip = (page - 1) * limit;
+  const { page, limit, skip } = parsePagination(req, { defaultLimit: 20, maxLimit: 100 });
+
   const [users, usersCount] = await Promise.all([
     User.find().skip(skip).limit(limit),
     User.countDocuments(),

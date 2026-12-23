@@ -8,9 +8,7 @@ const initialLoginFormValues = {
 export const useLoginFormControls = () => {
   // We'll update "values" as the form updates
 
-  const [loginFormvalues, setLoginFormValues] = useState(
-    initialLoginFormValues
-  );
+  const [loginFormvalues, setLoginFormValues] = useState(initialLoginFormValues);
 
   // "errors" is used to check the form for errors
   const [errors, setErrors] = useState({});
@@ -30,12 +28,11 @@ export const useLoginFormControls = () => {
     if ("password" in loginFieldvalues) {
       temp.password = loginFieldvalues.password ? "" : "Password is required.";
       if (loginFieldvalues.password)
-        temp.password =
-          /^(?=.*[0-9])(?=.*[!@#$%^&*])[a-zA-Z0-9!@#$%^&*]{6,16}$/.test(
-            loginFieldvalues.password
-          )
-            ? ""
-            : "Password must be atleast 6-16 digits long, has at least one number and at least one special character.";
+        temp.password = /^(?=.*[0-9])(?=.*[!@#$%^&*])[a-zA-Z0-9!@#$%^&*]{6,16}$/.test(
+          loginFieldvalues.password
+        )
+          ? ""
+          : "Password must be atleast 6-16 digits long, has at least one number and at least one special character.";
     }
 
     setErrors({

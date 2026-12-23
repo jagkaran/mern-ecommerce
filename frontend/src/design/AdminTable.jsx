@@ -95,12 +95,7 @@ function HeaderRow({ title, count, action }) {
   );
 }
 
-export default function AdminTable({
-  title,
-  count,
-  action,
-  children,
-}) {
+export default function AdminTable({ title, count, action, children }) {
   // The consumer passes <thead>, <tbody>, and <tfoot> directly. We render the
   // header row + scroll wrapper + table. Stickiness is applied to the inner
   // <thead> so it pins to the top of the scroll wrapper as the body scrolls.

@@ -30,9 +30,7 @@ function AllUsersList({ users, usersCount, deleteUserHandler }) {
   };
 
   if (!users || users.length === 0) {
-    return (
-      <BodyText style={{ color: "var(--t-neutral-400)" }}>No users found.</BodyText>
-    );
+    return <BodyText style={{ color: "var(--t-neutral-400)" }}>No users found.</BodyText>;
   }
 
   return (
@@ -52,8 +50,7 @@ function AllUsersList({ users, usersCount, deleteUserHandler }) {
             key={user._id}
             style={{
               borderBottom: "1px solid var(--t-neutral-100)",
-              transition:
-                "background var(--t-motion-duration-fast) var(--t-motion-easing-out)",
+              transition: "background var(--t-motion-duration-fast) var(--t-motion-easing-out)",
             }}
             onMouseEnter={(e) => (e.currentTarget.style.background = "var(--t-neutral-50)")}
             onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
@@ -80,9 +77,7 @@ function AllUsersList({ users, usersCount, deleteUserHandler }) {
                 <BodyText style={{ textTransform: "capitalize" }}>{user.name}</BodyText>
               </div>
             </td>
-            <td style={{ ...AdminTable.tdStyle, color: "var(--t-neutral-600)" }}>
-              {user.email}
-            </td>
+            <td style={{ ...AdminTable.tdStyle, color: "var(--t-neutral-600)" }}>{user.email}</td>
             <td style={AdminTable.tdStyle}>
               <SeverityPill color={user.role === "admin" ? "success" : "warning"}>
                 {user.role}

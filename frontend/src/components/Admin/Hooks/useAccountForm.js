@@ -8,9 +8,7 @@ const initialAccountFormValues = {
 export const useAcountFormControls = () => {
   // We'll update "values" as the form updates
 
-  const [accountFormValues, setAcountFormValues] = useState(
-    initialAccountFormValues
-  );
+  const [accountFormValues, setAcountFormValues] = useState(initialAccountFormValues);
 
   // "errors" is used to check the form for errors
   const [errors, setErrors] = useState({});

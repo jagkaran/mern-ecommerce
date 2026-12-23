@@ -384,7 +384,7 @@ exports.validateCreateOrder = [
   body("orderItems")
     .notEmpty()
     .withMessage("Order items are required")
-    .isArray({ min: 1 })
+    .isArray({ min: 1, max: 100 })
     .withMessage("At least one order item is required"),
 
   body("orderItems.*.name")
@@ -450,6 +450,11 @@ exports.validateCreateOrder = [
     .normalizeEmail()
     .isLength({ max: 100 })
     .withMessage("Email is too long"),
+
+  body("currencyRate")
+    .optional()
+    .isFloat({ min: 0.000001 })
+    .withMessage("Currency rate must be a positive number"),
 
   // Client price fields were previously REQUIRED here. They are now
   // optional: pricing is computed server-side from trusted DB prices and
@@ -539,7 +544,7 @@ exports.validatePayment = [
   body("orderItems")
     .notEmpty()
     .withMessage("orderItems is required")
-    .isArray({ min: 1 })
+    .isArray({ min: 1, max: 100 })
     .withMessage("At least one order item is required"),
 
   body("orderItems.*.product")
@@ -624,6 +629,16 @@ exports.validatePagination = [
 ];
 
 /**
+ * Review ID query validation — used by GET /reviews and DELETE /review
+ * to validate the productId and review id query parameters.
+ */
+exports.validateReviewId = [
+  query("id").notEmpty().isMongoId().withMessage("Invalid ID"),
+  query("productId").optional({ checkFalsy: true }).isMongoId().withMessage("Invalid product ID"),
+  this.handleValidationErrors,
+];
+
+/**
  * Guest order validation — used for /order/new when the requester is not
  * authenticated. Requires a guest email plus the same shipping/items
  * payload that authenticated orders accept.
@@ -633,7 +648,9 @@ exports.validateGuestOrder = [
 
   body("shippingInfo").isObject().withMessage("Shipping information must be an object"),
 
-  body("orderItems").isArray({ min: 1 }).withMessage("At least one order item is required"),
+  body("orderItems")
+    .isArray({ min: 1, max: 100 })
+    .withMessage("At least one order item is required"),
 
   this.handleValidationErrors,
 ];

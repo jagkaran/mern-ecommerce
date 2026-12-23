@@ -34,10 +34,7 @@ function writeCreds(clientId = "cid", clientSecret = "csec") {
   );
 }
 function writeToken(refreshToken = "1//refresh", user = "you@gmail.com") {
-  fs.writeFileSync(
-    TOKEN_PATH,
-    JSON.stringify({ refresh_token: refreshToken, user })
-  );
+  fs.writeFileSync(TOKEN_PATH, JSON.stringify({ refresh_token: refreshToken, user }));
 }
 
 beforeAll(() => {
@@ -187,10 +184,7 @@ describe("gmailOAuth.sendViaGmailApi", () => {
   function decodeRaw(callIdx = 0) {
     const body = JSON.parse(global.fetch.mock.calls[callIdx][1].body);
     expect(body.raw).toMatch(/^[A-Za-z0-9_-]+$/);
-    return Buffer.from(
-      body.raw.replace(/-/g, "+").replace(/_/g, "/"),
-      "base64"
-    ).toString("utf8");
+    return Buffer.from(body.raw.replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8");
   }
 
   it("POSTs text-only message when html is absent", async () => {

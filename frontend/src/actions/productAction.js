@@ -1,14 +1,8 @@
 import axios from "axios";
+import { apiErrorMessage } from "../utils/apiErrorMessage";
 
 export const getProduct =
-  (
-    keyword = "",
-    currentPage = 1,
-    price = [0, 5000],
-    category,
-    ratingValue = 0,
-    sort = "newest"
-  ) =>
+  (keyword = "", currentPage = 1, price = [0, 5000], category, ratingValue = 0, sort = "newest") =>
   async (dispatch) => {
     try {
       dispatch({ type: "ProductRequest" });
@@ -20,7 +14,7 @@ export const getProduct =
       const { data } = await axios.get(link);
       dispatch({ type: "ProductSuccess", payload: data });
     } catch (error) {
-      dispatch({ type: "ProductFailure", payload: error.response.data.message });
+      dispatch({ type: "ProductFailure", payload: apiErrorMessage(error) });
     }
   };
 
@@ -57,7 +51,7 @@ export const getProductDetails = (id) => async (dispatch) => {
     const safeData = JSON.parse(JSON.stringify(data));
     dispatch({ type: "ProductDetailsSuccess", payload: safeData });
   } catch (error) {
-    dispatch({ type: "ProductDetailsFailure", payload: error.response.data.message });
+    dispatch({ type: "ProductDetailsFailure", payload: apiErrorMessage(error) });
   }
 };
 
@@ -80,7 +74,7 @@ export const newReview = (reviewData) => async (dispatch) => {
   } catch (error) {
     dispatch({
       type: "NewReviewFailure",
-      payload: error.response.data.message,
+      payload: apiErrorMessage(error),
     });
   }
 };
@@ -92,7 +86,7 @@ export const getAllReviews = (id) => async (dispatch) => {
     const { data } = await axios.get(`/api/v1/reviews?id=${id}`);
     dispatch({ type: "AllReviewSuccess", payload: data.reviews });
   } catch (error) {
-    dispatch({ type: "AllReviewFailure", payload: error.response.data.message });
+    dispatch({ type: "AllReviewFailure", payload: apiErrorMessage(error) });
   }
 };
 
@@ -100,12 +94,10 @@ export const getAllReviews = (id) => async (dispatch) => {
 export const deleteReview = (reviewId, productId) => async (dispatch) => {
   try {
     dispatch({ type: "DeleteReviewRequest" });
-    const { data } = await axios.delete(
-      `/api/v1/review?id=${reviewId}&productId=${productId}`
-    );
+    const { data } = await axios.delete(`/api/v1/review?id=${reviewId}&productId=${productId}`);
     dispatch({ type: "DeleteReviewSuccess", payload: data.success });
   } catch (error) {
-    dispatch({ type: "DeleteReviewFailure", payload: error.response.data.message });
+    dispatch({ type: "DeleteReviewFailure", payload: apiErrorMessage(error) });
   }
 };
 
@@ -116,7 +108,7 @@ export const getAdminProducts = () => async (dispatch) => {
     const { data } = await axios.get("/api/v1/admin/products", { params: { limit: 100 } });
     dispatch({ type: "AdminProductSuccess", payload: data.products });
   } catch (error) {
-    dispatch({ type: "AdminProductFailure", payload: error.response.data.message });
+    dispatch({ type: "AdminProductFailure", payload: apiErrorMessage(error) });
   }
 };
 
@@ -128,7 +120,7 @@ export const createProduct = (productData) => async (dispatch) => {
     const { data } = await axios.post(`/api/v1/admin/product/new`, productData, config);
     dispatch({ type: "NewProductSuccess", payload: data });
   } catch (error) {
-    dispatch({ type: "NewProductFailure", payload: error.response.data.message });
+    dispatch({ type: "NewProductFailure", payload: apiErrorMessage(error) });
   }
 };
 
@@ -139,7 +131,7 @@ export const deleteProduct = (id) => async (dispatch) => {
     const { data } = await axios.delete(`/api/v1/admin/product/${id}`);
     dispatch({ type: "DeleteProductSuccess", payload: data.success });
   } catch (error) {
-    dispatch({ type: "DeleteProductFailure", payload: error.response.data.message });
+    dispatch({ type: "DeleteProductFailure", payload: apiErrorMessage(error) });
   }
 };
 
@@ -151,7 +143,7 @@ export const updateProduct = (id, productData) => async (dispatch) => {
     const { data } = await axios.put(`/api/v1/admin/product/${id}`, productData, config);
     dispatch({ type: "UpdateProductSuccess", payload: data.success });
   } catch (error) {
-    dispatch({ type: "UpdateProductFailure", payload: error.response.data.message });
+    dispatch({ type: "UpdateProductFailure", payload: apiErrorMessage(error) });
   }
 };
 

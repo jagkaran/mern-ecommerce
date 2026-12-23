@@ -11,16 +11,40 @@
  */
 class ApiFeatures {
   constructor(query, queryStr) {
-    this.query    = query;
+    this.query = query;
     this.queryStr = queryStr;
   }
 
-  search() {
-    const keyword = this.queryStr.keyword
-      ? { name: { $regex: this.queryStr.keyword, $options: "i" } }
-      : {};
+  /**
+   * Max length for a search keyword. Longer values are treated as no-op
+   * instead of being compiled into a $regex — caps ReDoS/Regex DoS surface
+   * from attacker-controlled patterns.
+   * @type {number}
+   */
+  static get MAX_KEYWORD_LENGTH() {
+    return 100;
+  }
 
-    this.query = this.query.find({ ...keyword });
+  search() {
+    const rawKeyword = this.queryStr.keyword;
+    if (typeof rawKeyword !== "string" || rawKeyword.length === 0) {
+      this.query = this.query.find({});
+      return this;
+    }
+
+    // Cap keyword length before it ever reaches $text.
+    if (rawKeyword.length > ApiFeatures.MAX_KEYWORD_LENGTH) {
+      this.query = this.query.find({}); // no-op match-all: refuse oversized keyword
+      return this;
+    }
+
+    // $text full-text search against the text index on { name, description }
+    // (productModel.js:100). Stemming + stop-word handling give more relevant
+    // results than substring $regex matching. $text is case-insensitive by
+    // default and needs no regex escaping.
+    this.query = this.query.find({
+      $text: { $search: rawKeyword },
+    });
     return this;
   }
 
@@ -62,7 +86,7 @@ class ApiFeatures {
 
   pagination(resultPerPage) {
     const currentPage = Number(this.queryStr.page) || 1;
-    const skip        = resultPerPage * (currentPage - 1);
+    const skip = resultPerPage * (currentPage - 1);
 
     this.query = this.query.limit(resultPerPage).skip(skip);
     return this;

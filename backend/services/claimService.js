@@ -1,11 +1,13 @@
 const crypto = require("crypto");
 const Order = require("../models/orderModel");
-const User  = require("../models/userModel");
+const User = require("../models/userModel");
 const ErrorHandler = require("../utils/errorHandler");
 const { withTransaction } = require("../utils/transaction");
 const logger = require("../utils/logger");
 
-function secret() { return process.env.JWT_SECRET; }
+function secret() {
+  return process.env.JWT_SECRET;
+}
 
 function sign(orderId, guestEmail) {
   return crypto.createHmac("sha256", secret()).update(`${orderId}|${guestEmail}`).digest("hex");
@@ -25,9 +27,7 @@ async function findOrderByToken(token) {
   //
   // PRIMARY path: direct lookup by sha256(token). O(log N).
   const hash = crypto.createHash("sha256").update(token).digest("hex");
-  const candidate = await Order.findOne({ claimTokenHash: hash })
-    .select("+claimTokenHash")
-    .lean();
+  const candidate = await Order.findOne({ claimTokenHash: hash }).select("+claimTokenHash").lean();
   if (candidate) {
     // Defensive HMAC re-verification — sha256 has 2^256 space but a hash
     // collision still allows an attacker with that hash to claim an order

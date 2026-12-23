@@ -217,7 +217,9 @@ test.describe("Product Detail Page (PDP)", () => {
     await page.goto(pdpUrl);
 
     // Wait for the in-page ATC button to be visible (sentinel is just above it)
-    await expect(page.getByRole("button", { name: /add to cart/i })).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole("button", { name: /add to cart/i })).toBeVisible({
+      timeout: 10_000,
+    });
 
     // Before scrolling, the in-page ATC is in view and the sticky is hidden
     // (display:none from .pdp__sticky-atc when --visible modifier is absent).
@@ -346,9 +348,7 @@ test.describe("PDP Review submit (verified-purchase gate)", () => {
     await loginViaUI(page, email, password);
   });
 
-  test("REGRESSION: review submit blocked for unpurchased product", async ({
-    page,
-  }) => {
+  test("REGRESSION: review submit blocked for unpurchased product", async ({ page }) => {
     test.setTimeout(60_000);
     const pdpPage = await goToSecondPDP(page);
     await page.goto(pdpPage);
@@ -371,8 +371,6 @@ test.describe("PDP Review submit (verified-purchase gate)", () => {
     // Gate must reject: expect an error toast, NOT a "review submitted" success toast.
     // Give the backend a moment to respond.
     await page.waitForTimeout(1000);
-    await expect(
-      page.getByText(/review submitted/i)
-    ).not.toBeVisible({ timeout: 8000 });
+    await expect(page.getByText(/review submitted/i)).not.toBeVisible({ timeout: 8000 });
   });
 });

@@ -1,30 +1,26 @@
 // e2e/adminSuite.spec.js
-// Comprehensive admin coverage using the production admin account
-// (jagkarans43@gmail.com / Passw0rd@). Verifies admin can:
-//   1. Sign in
-//   2. Visit /dashboard, /admin/products, /admin/orders, /admin/users
-//   3. Open a product's edit page
-//   4. Open an order's edit page
-//   5. Open a user's edit page
-//   6. Sign out from account menu
-//
-// This spec is the success-criteria suite for admin login + role gating
-// and provides a single signal "did admin auth + routing break?".
-
+// Admin coverage: sign in, dashboard, products, orders, users, sign out.
+// Requires TEST_ADMIN_EMAIL and TEST_ADMIN_PASS env vars. The suite is
+// skipped when they are absent — no credentials are committed here.
 const { test, expect } = require("@playwright/test");
 const { loginViaUI, USER_EMAIL, USER_PASS } = require("./helpers/auth");
 
-const ADMIN_EMAIL =
-  process.env.TEST_PROD_ADMIN_EMAIL || process.env.TEST_ADMIN_EMAIL || "admin@test.com";
-const ADMIN_PASS = process.env.TEST_PROD_ADMIN_PASS || process.env.TEST_ADMIN_PASS || "Admin@1234";
+const ADMIN_EMAIL = process.env.TEST_ADMIN_EMAIL;
+const ADMIN_PASS = process.env.TEST_ADMIN_PASS;
 
-test.describe("Admin suite (jagkarans43)", () => {
+test.describe("Admin suite", () => {
+  test.beforeEach(async () => {
+    test.skip(
+      !ADMIN_EMAIL || !ADMIN_PASS,
+      "Set TEST_ADMIN_EMAIL and TEST_ADMIN_PASS to run the admin suite."
+    );
+  });
+
   test("admin can sign in", async ({ page }) => {
     await loginViaUI(page, ADMIN_EMAIL, ADMIN_PASS);
   });
 
   test("dashboard lists revenue / orders / users metrics", async ({ page }) => {
-    // sign in
     await loginViaUI(page, ADMIN_EMAIL, ADMIN_PASS);
 
     await page.goto("/dashboard");

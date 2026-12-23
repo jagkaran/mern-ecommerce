@@ -1,11 +1,9 @@
 const catchAsyncErrors = require("../middleware/catchAsyncErrors");
 const ErrorHandler = require("../utils/errorHandler");
 const Order = require("../models/orderModel");
-const Product = require("../models/productModel");
 const logger = require("../utils/logger");
-const { computeOrderPricing } = require("../utils/pricing");
-const couponService = require("../services/couponService");
 const paymentService = require("../services/paymentService");
+const checkoutService = require("../services/checkoutService");
 
 /**
  * Create a Stripe PaymentIntent and return the client secret to the frontend.
@@ -36,66 +34,20 @@ exports.processPayment = catchAsyncErrors(async (req, res, next) => {
     return next(new ErrorHandler("orderItems is required", 400));
   }
 
-  // Pre-compute subtotal + categories + itemCount so the coupon's minSubtotal
-  // / minItems / firstOrderOnly / allowedCategories rules can be enforced
-  // (mirroring the order service's eligibility check).
-  const products = await Product.find({
-    _id: { $in: req.body.orderItems.map((i) => i.product) },
-  })
-    .select("price category")
-    .lean();
-  const productMap = new Map(products.map((p) => [p._id.toString(), p]));
-  let subtotal = 0;
-  let itemCount = 0;
-  const categories = new Set();
-  for (const item of req.body.orderItems) {
-    const product = productMap.get(String(item.product));
-    if (!product) {
-      return next(new ErrorHandler(`Product not found: ${item.product}`, 404));
-    }
-    const qty = Number(item.quantity) || 0;
-    subtotal += product.price * qty;
-    itemCount += qty;
-    if (product.category) categories.add(product.category);
-  }
-
-  // Resolve the optional coupon server-side (authoritative) — same path the
-  // order service uses, so the PaymentIntent amount matches the eventual
-  // /order/new verification. Skipped when no coupon is provided.
-  let coupon = null;
-  let couponDebug = "(none)";
-  if (req.body.couponCode) {
-    try {
-      const verdict = await couponService.evaluateForCart(req.body.couponCode, {
-        subtotal,
-        itemCount,
-        categories: [...categories],
-        productIds: req.body.orderItems.map((i) => String(i.product)),
-        user: req.user?._id || null,
-        isFirstOrder: undefined,
-      });
-      if (verdict.valid) {
-        coupon = verdict.coupon;
-        couponDebug = `${verdict.code} valid`;
-      } else {
-        couponDebug = `${verdict.code} invalid: ${verdict.reason}`;
-      }
-    } catch (e) {
-      couponDebug = `error: ${e.message}`;
-    }
-  }
-
-  let pricing;
+  let quoteResult;
   try {
-    pricing = await computeOrderPricing(req.body.orderItems, coupon);
+    quoteResult = await checkoutService.quote(req.body.orderItems, {
+      couponCode: req.body.couponCode,
+      userId: req.user?._id || null,
+    });
   } catch (err) {
     return next(err);
   }
 
-  const amountInCents = Math.round(pricing.totalPrice * 100);
+  const { amountInCents, couponReason } = quoteResult;
 
   logger.info(
-    `PaymentIntent mint: amount=${amountInCents} cents, coupon=${couponDebug}, items=${req.body.orderItems.length}`
+    `PaymentIntent mint: amount=${amountInCents} cents, coupon=${couponReason}, items=${req.body.orderItems.length}`
   );
 
   const myPayment = await paymentService.createPaymentIntent(amountInCents, {
@@ -125,7 +77,7 @@ exports.sendStripeApiKey = catchAsyncErrors(async (req, res, _next) => {
  *    stripe-signature header against the raw request body using
  *    HMAC-SHA256. Any tampered or forged payload is rejected with 401.
  */
-exports.stripeWebhook = (req, res) => {
+exports.stripeWebhook = async (req, res) => {
   const sig = req.headers["stripe-signature"];
   const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
 
@@ -146,30 +98,57 @@ exports.stripeWebhook = (req, res) => {
     case "payment_intent.succeeded": {
       const paymentIntent = event.data.object;
       logger.info(`Stripe payment_intent.succeeded: ${paymentIntent.id}`);
-      Order.findOneAndUpdate(
-        { "paymentInfo.id": paymentIntent.id },
-        { "paymentInfo.status": "succeeded", paidAt: new Date() },
-        { returnDocument: "after" }
-      ).catch((dbErr) => {
+
+      let order;
+      try {
+        order = await Order.findOneAndUpdate(
+          { "paymentInfo.id": paymentIntent.id },
+          {
+            "paymentInfo.status": "succeeded",
+            paidAt: new Date(),
+            // Transition orderStatus: once payment is confirmed, the order is
+            // in Processing (fulfillment ready). Leave a later admin-set status
+            // untouched.
+            ...(paymentIntent.amount !== undefined && { $set: { orderStatus: "Processing" } }),
+          },
+          { returnDocument: "after" }
+        );
+      } catch (dbErr) {
         logger.error(
           `Failed to update order for payment intent ${paymentIntent.id}: ${dbErr.message}`
         );
-      });
+        return res.status(200).json({ received: true });
+      }
+
+      if (!order) {
+        logger.warn(`No order found for payment intent ${paymentIntent.id}`);
+        return res.status(200).json({ received: true });
+      }
+
+      // Amount reconciliation: the settled amount must match the order total.
+      const expectedAmount = Math.round(order.totalPrice * 100);
+      if (paymentIntent.amount !== expectedAmount) {
+        logger.warn(
+          `Amount mismatch for order ${order._id}: expected ${expectedAmount} cents, settled ${paymentIntent.amount} cents`
+        );
+      }
       break;
     }
 
     case "payment_intent.payment_failed": {
       const paymentIntent = event.data.object;
       logger.warn(`Stripe payment_intent.payment_failed: ${paymentIntent.id}`);
-      Order.findOneAndUpdate(
-        { "paymentInfo.id": paymentIntent.id },
-        { "paymentInfo.status": "failed" },
-        { returnDocument: "after" }
-      ).catch((dbErr) => {
+      try {
+        await Order.findOneAndUpdate(
+          { "paymentInfo.id": paymentIntent.id },
+          { "paymentInfo.status": "failed" },
+          { returnDocument: "after" }
+        );
+      } catch (dbErr) {
         logger.error(
           `Failed to update order for failed payment intent ${paymentIntent.id}: ${dbErr.message}`
         );
-      });
+      }
       break;
     }
 

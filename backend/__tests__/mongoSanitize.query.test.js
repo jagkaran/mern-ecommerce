@@ -94,9 +94,7 @@ describe("mongoSanitize — req.query sanitisation on Express 5", () => {
   });
 
   it("removes $where from nested keys", async () => {
-    const res = await request(app).get(
-      "/probe?productId[$where]=function(){return+true}&id=abc"
-    );
+    const res = await request(app).get("/probe?productId[$where]=function(){return+true}&id=abc");
     expect(res.status).toBe(200);
     expect(res.body.query.productId).toEqual({});
     expect(res.body.query.id).toBe("abc");
@@ -104,9 +102,7 @@ describe("mongoSanitize — req.query sanitisation on Express 5", () => {
   });
 
   it("removes nested $-keys regardless of nesting depth", async () => {
-    const res = await request(app).get(
-      "/probe?foo[bar][$ne]=x&safe=1"
-    );
+    const res = await request(app).get("/probe?foo[bar][$ne]=x&safe=1");
     expect(res.status).toBe(200);
     // Deeply nested $-keys removed; sibling benign keys preserved.
     expect(res.body.query.foo.bar).toEqual({});

@@ -29,23 +29,23 @@ if (process.env.NODE_ENV?.toLowerCase() === "production") {
     // Rotate daily, keep 14 days, compress old files with gzip.
     productionTransports.push(
       new DailyRotateFile({
-        filename:     path.join(logsDir, "error-%DATE%.log"),
-        datePattern:  "YYYY-MM-DD",
-        level:        "error",
-        maxSize:      "20m",   // rotate early if a single day exceeds 20 MB
-        maxFiles:     "14d",   // keep 14 days
+        filename: path.join(logsDir, "error-%DATE%.log"),
+        datePattern: "YYYY-MM-DD",
+        level: "error",
+        maxSize: "20m", // rotate early if a single day exceeds 20 MB
+        maxFiles: "14d", // keep 14 days
         zippedArchive: true,
-        auditFile:    path.join(logsDir, ".error-audit.json"),
+        auditFile: path.join(logsDir, ".error-audit.json"),
       })
     );
     productionTransports.push(
       new DailyRotateFile({
-        filename:     path.join(logsDir, "combined-%DATE%.log"),
-        datePattern:  "YYYY-MM-DD",
-        maxSize:      "20m",
-        maxFiles:     "14d",
+        filename: path.join(logsDir, "combined-%DATE%.log"),
+        datePattern: "YYYY-MM-DD",
+        maxSize: "20m",
+        maxFiles: "14d",
         zippedArchive: true,
-        auditFile:    path.join(logsDir, ".combined-audit.json"),
+        auditFile: path.join(logsDir, ".combined-audit.json"),
       })
     );
   } else {
@@ -54,7 +54,7 @@ if (process.env.NODE_ENV?.toLowerCase() === "production") {
     productionTransports.push(
       new transports.File({
         filename: path.join(logsDir, "error.log"),
-        level:    "error",
+        level: "error",
       })
     );
     productionTransports.push(
@@ -66,12 +66,10 @@ if (process.env.NODE_ENV?.toLowerCase() === "production") {
 }
 
 const logger = createLogger({
-  level: process.env.LOG_LEVEL || (process.env.NODE_ENV?.toLowerCase() === "production" ? "warn" : "info"),
-  format: combine(
-    timestamp({ format: "YYYY-MM-DD HH:mm:ss" }),
-    errors({ stack: true }),
-    logFormat
-  ),
+  level:
+    process.env.LOG_LEVEL ||
+    (process.env.NODE_ENV?.toLowerCase() === "production" ? "warn" : "info"),
+  format: combine(timestamp({ format: "YYYY-MM-DD HH:mm:ss" }), errors({ stack: true }), logFormat),
   transports: [
     new transports.Console({
       format: combine(

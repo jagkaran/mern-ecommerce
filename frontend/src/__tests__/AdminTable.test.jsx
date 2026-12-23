@@ -8,10 +8,14 @@ function renderTable(props) {
     <MemoryRouter>
       <AdminTable {...props}>
         <thead>
-          <tr><th>Col</th></tr>
+          <tr>
+            <th>Col</th>
+          </tr>
         </thead>
         <tbody>
-          <tr><td>v</td></tr>
+          <tr>
+            <td>v</td>
+          </tr>
         </tbody>
       </AdminTable>
     </MemoryRouter>

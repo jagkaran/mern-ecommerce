@@ -16,7 +16,13 @@ import { CircularProgress } from "@mui/material";
 import Reviewcard from "../../Reviewcard";
 import { useToast } from "../../../hooks/useToast";
 import { addItemsToCart } from "../../../actions/cartAction";
-import { Disclosure, MotionDisclosure, Overline, Headline, Breadcrumb } from "../../../design/primitives";
+import {
+  Disclosure,
+  MotionDisclosure,
+  Overline,
+  Headline,
+  Breadcrumb,
+} from "../../../design/primitives";
 import ProductGrid from "../ProductGrid";
 import { getProduct } from "../../../actions/productAction";
 import { useScrollToAnchor } from "../../../utils/lenis";
@@ -183,18 +189,68 @@ function ProductDetailsV2() {
           {/* Info skeleton — eyebrow, name, rating, description, qty+price, ATC */}
           <Grid size={{ xs: 12, md: 12, lg: 5 }}>
             <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
-              <Skeleton variant="text" width={80} height={16} sx={{ bgcolor: "var(--t-neutral-100)" }} />
-              <Skeleton variant="text" width="90%" height={48} sx={{ bgcolor: "var(--t-neutral-100)" }} />
-              <Skeleton variant="text" width="60%" height={24} sx={{ bgcolor: "var(--t-neutral-100)" }} />
-              <Skeleton variant="text" width="100%" height={20} sx={{ bgcolor: "var(--t-neutral-100)" }} />
-              <Skeleton variant="text" width="95%" height={20} sx={{ bgcolor: "var(--t-neutral-100)" }} />
-              <Skeleton variant="text" width="70%" height={20} sx={{ bgcolor: "var(--t-neutral-100)" }} />
+              <Skeleton
+                variant="text"
+                width={80}
+                height={16}
+                sx={{ bgcolor: "var(--t-neutral-100)" }}
+              />
+              <Skeleton
+                variant="text"
+                width="90%"
+                height={48}
+                sx={{ bgcolor: "var(--t-neutral-100)" }}
+              />
+              <Skeleton
+                variant="text"
+                width="60%"
+                height={24}
+                sx={{ bgcolor: "var(--t-neutral-100)" }}
+              />
+              <Skeleton
+                variant="text"
+                width="100%"
+                height={20}
+                sx={{ bgcolor: "var(--t-neutral-100)" }}
+              />
+              <Skeleton
+                variant="text"
+                width="95%"
+                height={20}
+                sx={{ bgcolor: "var(--t-neutral-100)" }}
+              />
+              <Skeleton
+                variant="text"
+                width="70%"
+                height={20}
+                sx={{ bgcolor: "var(--t-neutral-100)" }}
+              />
               <Box sx={{ display: "flex", gap: 2, mt: 2 }}>
-                <Skeleton variant="rounded" width={120} height={40} sx={{ bgcolor: "var(--t-neutral-100)" }} />
-                <Skeleton variant="text" width="40%" height={40} sx={{ bgcolor: "var(--t-neutral-100)", ml: "auto" }} />
+                <Skeleton
+                  variant="rounded"
+                  width={120}
+                  height={40}
+                  sx={{ bgcolor: "var(--t-neutral-100)" }}
+                />
+                <Skeleton
+                  variant="text"
+                  width="40%"
+                  height={40}
+                  sx={{ bgcolor: "var(--t-neutral-100)", ml: "auto" }}
+                />
               </Box>
-              <Skeleton variant="rounded" width="100%" height={48} sx={{ bgcolor: "var(--t-neutral-100)", mt: 1 }} />
-              <Skeleton variant="rounded" width="100%" height={48} sx={{ bgcolor: "var(--t-neutral-100)" }} />
+              <Skeleton
+                variant="rounded"
+                width="100%"
+                height={48}
+                sx={{ bgcolor: "var(--t-neutral-100)", mt: 1 }}
+              />
+              <Skeleton
+                variant="rounded"
+                width="100%"
+                height={48}
+                sx={{ bgcolor: "var(--t-neutral-100)" }}
+              />
             </Box>
           </Grid>
         </Grid>
@@ -315,7 +371,15 @@ function ProductDetailsV2() {
         />
 
         <Box id="pdp-details" sx={{ maxWidth: 720, mx: "auto", mt: { xs: 6, md: 10 } }}>
-          <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mb: 3, gap: 2 }}>
+          <Box
+            sx={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              mb: 3,
+              gap: 2,
+            }}
+          >
             <Overline sx={{ color: "var(--t-neutral-500)" }}>The details</Overline>
             <Button
               size="small"
@@ -387,7 +451,15 @@ function ProductDetailsV2() {
           borderTop: "1px solid var(--t-neutral-200)",
         }}
       >
-        <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mb: 2, gap: 2 }}>
+        <Box
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            mb: 2,
+            gap: 2,
+          }}
+        >
           <Overline sx={{ color: "var(--t-neutral-500)" }}>Kept notes</Overline>
           <Button
             size="small"

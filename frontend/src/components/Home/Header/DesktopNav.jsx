@@ -90,12 +90,7 @@ export default function DesktopNav({
         </Badge>
       </IconButton>
 
-      <IconButton
-        size="small"
-        onClick={onCartClick}
-        aria-label="Cart"
-        sx={{ ...iconSx, ml: 0.5 }}
-      >
+      <IconButton size="small" onClick={onCartClick} aria-label="Cart" sx={{ ...iconSx, ml: 0.5 }}>
         <Badge
           anchorOrigin={{ vertical: "top", horizontal: "right" }}
           badgeContent={cartCount}

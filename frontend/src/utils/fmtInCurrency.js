@@ -36,15 +36,3 @@ export function fmtInCurrency(usdValue, currency = "USD", rate = 1) {
     return `$${converted.toFixed(2)}`;
   }
 }
-
-/**
- * Convert a USD amount into the target currency using a rate map.
- * Returns a plain number, no formatting.
- */
-export function convertUsdTo(usdValue, currency, rates) {
-  const value = Number(usdValue);
-  if (!Number.isFinite(value)) return 0;
-  if (!rates || !currency || currency === "USD") return value;
-  const r = rates[currency];
-  return Number.isFinite(r) && r > 0 ? value * r : value;
-}

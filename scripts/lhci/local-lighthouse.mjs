@@ -38,11 +38,25 @@ async function runOne(url, formFactor) {
           : { mobile: false, width: 1350, height: 940, deviceScaleFactor: 1, disabled: false },
       throttling:
         formFactor === "mobile"
-          ? { rttMs: 150, throughputKbps: 1638.4, cpuSlowdownMultiplier: 4, requestLatencyMs: 0, downloadThroughputKbps: 0, uploadThroughputKbps: 0 }
-          : { rttMs: 40, throughputKbps: 10240, cpuSlowdownMultiplier: 1, requestLatencyMs: 0, downloadThroughputKbps: 0, uploadThroughputKbps: 0 },
+          ? {
+              rttMs: 150,
+              throughputKbps: 1638.4,
+              cpuSlowdownMultiplier: 4,
+              requestLatencyMs: 0,
+              downloadThroughputKbps: 0,
+              uploadThroughputKbps: 0,
+            }
+          : {
+              rttMs: 40,
+              throughputKbps: 10240,
+              cpuSlowdownMultiplier: 1,
+              requestLatencyMs: 0,
+              downloadThroughputKbps: 0,
+              uploadThroughputKbps: 0,
+            },
     });
     const cats = result.lhr.categories;
-    return Object.fromEntries(CATEGORIES.map(c => [c, Math.round((cats[c]?.score ?? 0) * 100)]));
+    return Object.fromEntries(CATEGORIES.map((c) => [c, Math.round((cats[c]?.score ?? 0) * 100)]));
   } finally {
     await chrome.kill();
   }
@@ -85,7 +99,7 @@ async function main() {
   process.exit(0); // smoke, never gate
 }
 
-main().catch(e => {
+main().catch((e) => {
   console.error(e);
   process.exit(0); // smoke, never gate
 });

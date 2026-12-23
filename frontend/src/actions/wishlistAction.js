@@ -5,9 +5,6 @@ import axios from "axios";
 // ~12 cards = 12 calls, blowing the 300/15min globalLimiter on session
 // open. Share the inflight promise so N dispatches = 1 network call.
 let _wishlistInflight = null;
-export function _resetWishlistInflight() {
-  _wishlistInflight = null;
-}
 
 // GET /api/v1/wishlist
 export const fetchWishlist = () => async (dispatch) => {

@@ -149,8 +149,7 @@ function AllCouponsList({ coupons }) {
               key={coupon._id}
               style={{
                 borderBottom: "1px solid var(--t-neutral-100)",
-                transition:
-                  "background var(--t-motion-duration-fast) var(--t-motion-easing-out)",
+                transition: "background var(--t-motion-duration-fast) var(--t-motion-easing-out)",
               }}
               onMouseEnter={(e) => (e.currentTarget.style.background = "var(--t-neutral-50)")}
               onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
@@ -162,9 +161,7 @@ function AllCouponsList({ coupons }) {
               <td style={AdminTable.tdStyle}>
                 <DiscountBadge type={coupon.discountType} value={coupon.discountValue} />
               </td>
-              <td style={{ ...AdminTable.tdStyle, color: "var(--t-neutral-600)" }}>
-                {usedLabel}
-              </td>
+              <td style={{ ...AdminTable.tdStyle, color: "var(--t-neutral-600)" }}>{usedLabel}</td>
               <td style={AdminTable.tdStyle}>
                 <StatusChip label={status.label} tone={status.tone} />
               </td>

@@ -8,11 +8,7 @@ function ImageGrid({ images = [], onSelect, selectedImage = 0, className = "" })
   if (!images.length) return null;
 
   return (
-    <div
-      role="tablist"
-      aria-label="Product images"
-      className={`pdp__thumbs ${className}`.trim()}
-    >
+    <div role="tablist" aria-label="Product images" className={`pdp__thumbs ${className}`.trim()}>
       {images.map((image, index) => {
         const selected = index === selectedImage;
         return (

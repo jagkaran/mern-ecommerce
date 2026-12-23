@@ -1,5 +1,5 @@
-const express  = require("express");
-const router   = express.Router();
+const express = require("express");
+const router = express.Router();
 const mongoose = require("mongoose");
 
 /**
@@ -28,23 +28,23 @@ const mongoose = require("mongoose");
  * }
  */
 router.get("/health", (req, res) => {
-  const dbState    = mongoose.connection.readyState;
+  const dbState = mongoose.connection.readyState;
   // readyState: 0=disconnected, 1=connected, 2=connecting, 3=disconnecting
-  const dbOk       = dbState === 1;
-  const dbStatus   = dbOk ? "connected" : "disconnected";
+  const dbOk = dbState === 1;
+  const dbStatus = dbOk ? "connected" : "disconnected";
 
-  const mem        = process.memoryUsage();
-  const toMB       = (b) => Math.round(b / 1024 / 1024);
+  const mem = process.memoryUsage();
+  const toMB = (b) => Math.round(b / 1024 / 1024);
 
   const body = {
-    status:    dbOk ? "ok" : "degraded",
-    uptime:    Math.floor(process.uptime()),
+    status: dbOk ? "ok" : "degraded",
+    uptime: Math.floor(process.uptime()),
     timestamp: new Date().toISOString(),
-    db:        dbStatus,
+    db: dbStatus,
     memory: {
-      heapUsedMB:  toMB(mem.heapUsed),
+      heapUsedMB: toMB(mem.heapUsed),
       heapTotalMB: toMB(mem.heapTotal),
-      rssMB:       toMB(mem.rss),
+      rssMB: toMB(mem.rss),
     },
   };
 

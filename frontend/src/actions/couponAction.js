@@ -113,17 +113,4 @@ export const deleteCoupon = (id) => async (dispatch) => {
   }
 };
 
-export const getCouponAnalytics = () => async (dispatch) => {
-  try {
-    dispatch({ type: "CouponAnalyticsRequest" });
-    const { data } = await axios.get("/api/v1/admin/coupons/analytics");
-    dispatch({ type: "CouponAnalyticsSuccess", payload: data.analytics });
-  } catch (error) {
-    dispatch({
-      type: "CouponAnalyticsFailure",
-      payload: error?.response?.data?.message || "Failed to load analytics",
-    });
-  }
-};
-
 export const clearCouponErrors = () => ({ type: "ClearCouponErrors" });

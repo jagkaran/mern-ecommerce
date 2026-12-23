@@ -1,4 +1,6 @@
 import axios from "axios";
+import { refreshCsrfToken } from "../hooks/useCsrfToken";
+import { apiErrorMessage } from "../utils/apiErrorMessage";
 
 export const login = (email, password) => async (dispatch) => {
   try {
@@ -8,20 +10,21 @@ export const login = (email, password) => async (dispatch) => {
 
     const config = { headers: { "Content-Type": "application/json" } };
 
-    const { data } = await axios.post(
-      `/api/v1/login`,
-      { email, password },
-      config
-    );
+    const { data } = await axios.post(`/api/v1/login`, { email, password }, config);
 
     dispatch({
       type: "LoginUserSuccess",
       payload: data.user,
     });
+
+    // Login rotates the session (new JWT cookie) → the CSRF token bound to
+    // the previous session is now stale. Fetch a fresh one so the next
+    // mutating request isn't 403'd.
+    await refreshCsrfToken();
   } catch (error) {
     dispatch({
       type: "LoginUserFailure",
-      payload: error.response.data.message,
+      payload: apiErrorMessage(error),
     });
   }
 };
@@ -40,10 +43,13 @@ export const register = (userData) => async (dispatch) => {
       type: "RegisterUserSuccess",
       payload: data.user,
     });
+
+    // Register creates a session → refresh CSRF token bound to it.
+    await refreshCsrfToken();
   } catch (error) {
     dispatch({
       type: "RegisterUserFailure",
-      payload: error.response.data.message,
+      payload: apiErrorMessage(error),
     });
   }
 };
@@ -63,7 +69,7 @@ export const loadUser = () => async (dispatch) => {
   } catch (error) {
     dispatch({
       type: "LoadUserFailure",
-      payload: error.response.data.message,
+      payload: apiErrorMessage(error),
     });
   }
 };
@@ -80,10 +86,14 @@ export const logoutUser = () => async (dispatch) => {
     dispatch({
       type: "LogoutUserSuccess",
     });
+
+    // Logout clears the session → previous CSRF token is stale. Refresh so
+    // subsequent mutations (e.g. re-login flows) carry a valid token.
+    await refreshCsrfToken();
   } catch (error) {
     dispatch({
       type: "LogoutUserFailure",
-      payload: error.response.data.message,
+      payload: apiErrorMessage(error),
     });
   }
 };
@@ -105,7 +115,7 @@ export const updateUserProfile = (userData) => async (dispatch) => {
   } catch (error) {
     dispatch({
       type: "UpdateProfileFailure",
-      payload: error.response.data.message,
+      payload: apiErrorMessage(error),
     });
   }
 };
@@ -119,11 +129,7 @@ export const updateUserPassword = (password) => async (dispatch) => {
 
     const config = { headers: { "Content-Type": "application/json" } };
 
-    const { data } = await axios.put(
-      `/api/v1/password/update`,
-      password,
-      config
-    );
+    const { data } = await axios.put(`/api/v1/password/update`, password, config);
 
     dispatch({
       type: "UpdatePasswordSuccess",
@@ -132,7 +138,7 @@ export const updateUserPassword = (password) => async (dispatch) => {
   } catch (error) {
     dispatch({
       type: "UpdatePasswordFailure",
-      payload: error.response.data.message,
+      payload: apiErrorMessage(error),
     });
   }
 };
@@ -154,7 +160,7 @@ export const forgotUserPassword = (email) => async (dispatch) => {
   } catch (error) {
     dispatch({
       type: "ForgotPasswordFailure",
-      payload: error.response.data.message,
+      payload: apiErrorMessage(error),
     });
   }
 };
@@ -167,11 +173,7 @@ export const resetUserPassword = (token, password) => async (dispatch) => {
 
     const config = { headers: { "Content-Type": "application/json" } };
 
-    const { data } = await axios.put(
-      `/api/v1/password/reset/${token}`,
-      password,
-      config
-    );
+    const { data } = await axios.put(`/api/v1/password/reset/${token}`, password, config);
 
     dispatch({
       type: "ResetPasswordSuccess",
@@ -180,7 +182,7 @@ export const resetUserPassword = (token, password) => async (dispatch) => {
   } catch (error) {
     dispatch({
       type: "ResetPasswordFailure",
-      payload: error.response.data.message,
+      payload: apiErrorMessage(error),
     });
   }
 };
@@ -193,7 +195,7 @@ export const getAllUsers = () => async (dispatch) => {
 
     dispatch({ type: "AllUsersSuccess", payload: data });
   } catch (error) {
-    dispatch({ type: "AllUsersFailure", payload: error.response.data.message });
+    dispatch({ type: "AllUsersFailure", payload: apiErrorMessage(error) });
   }
 };
 
@@ -207,7 +209,7 @@ export const getUserDetails = (id) => async (dispatch) => {
   } catch (error) {
     dispatch({
       type: "UserDetailFailure",
-      payload: error.response.data.message,
+      payload: apiErrorMessage(error),
     });
   }
 };
@@ -219,17 +221,13 @@ export const updateUser = (id, userData) => async (dispatch) => {
 
     const config = { headers: { "Content-Type": "application/json" } };
 
-    const { data } = await axios.put(
-      `/api/v1/admin/user/${id}`,
-      userData,
-      config
-    );
+    const { data } = await axios.put(`/api/v1/admin/user/${id}`, userData, config);
 
     dispatch({ type: "UpdateUserSuccess", payload: data.success });
   } catch (error) {
     dispatch({
       type: "UpdateUserFailure",
-      payload: error.response.data.message,
+      payload: apiErrorMessage(error),
     });
   }
 };
@@ -245,7 +243,7 @@ export const deleteUser = (id) => async (dispatch) => {
   } catch (error) {
     dispatch({
       type: "DeleteUserFailure",
-      payload: error.response.data.message,
+      payload: apiErrorMessage(error),
     });
   }
 };

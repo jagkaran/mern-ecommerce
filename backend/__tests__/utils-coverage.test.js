@@ -85,9 +85,9 @@ describe("sendEmail utility", () => {
     process.env.SMTP_MAIL = "noauth@gmail.com";
     mockGetAccessToken.mockResolvedValueOnce(null);
 
-    await expect(
-      sendEmail({ email: "u@e.com", subject: "S", message: "M" })
-    ).rejects.toThrow(/Gmail OAuth not configured/);
+    await expect(sendEmail({ email: "u@e.com", subject: "S", message: "M" })).rejects.toThrow(
+      /Gmail OAuth not configured/
+    );
     expect(mockSendViaGmailApi).not.toHaveBeenCalled();
   });
 
@@ -100,9 +100,9 @@ describe("sendEmail utility", () => {
     });
     mockSendViaGmailApi.mockRejectedValueOnce(new Error("Gmail API send failed: 401"));
 
-    await expect(
-      sendEmail({ email: "u@e.com", subject: "S", message: "M" })
-    ).rejects.toThrow("Gmail API send failed: 401");
+    await expect(sendEmail({ email: "u@e.com", subject: "S", message: "M" })).rejects.toThrow(
+      "Gmail API send failed: 401"
+    );
   });
 
   it("does not require nodemailer at all", async () => {
@@ -116,9 +116,9 @@ describe("sendEmail utility", () => {
     // If sendEmail still tried to require nodemailer, the absence of any
     // mock would throw MODULE_NOT_FOUND. The fact that this resolves
     // proves the SMTP path is gone.
-    await expect(
-      sendEmail({ email: "u@e.com", subject: "S", message: "M" })
-    ).resolves.toEqual({ id: "gmail-msg-id" });
+    await expect(sendEmail({ email: "u@e.com", subject: "S", message: "M" })).resolves.toEqual({
+      id: "gmail-msg-id",
+    });
   });
 });
 
@@ -163,15 +163,15 @@ describe("database connectDB", () => {
   beforeEach(() => {
     jest.resetModules();
 
-    mockConnect      = jest.fn();
-    mockLoggerInfo   = jest.fn();
-    mockLoggerError  = jest.fn();
-    mockExit         = jest.spyOn(process, "exit").mockImplementation(() => {});
+    mockConnect = jest.fn();
+    mockLoggerInfo = jest.fn();
+    mockLoggerError = jest.fn();
+    mockExit = jest.spyOn(process, "exit").mockImplementation(() => {});
 
     jest.mock("mongoose", () => ({ connect: mockConnect }));
     jest.mock("../utils/logger", () => ({
-      info:  mockLoggerInfo,
-      warn:  jest.fn(),
+      info: mockLoggerInfo,
+      warn: jest.fn(),
       error: mockLoggerError,
     }));
 
@@ -195,9 +195,7 @@ describe("database connectDB", () => {
       "mongodb://localhost/test",
       expect.objectContaining({ maxPoolSize: 20 })
     );
-    expect(mockLoggerInfo).toHaveBeenCalledWith(
-      expect.stringContaining("localhost")
-    );
+    expect(mockLoggerInfo).toHaveBeenCalledWith(expect.stringContaining("localhost"));
   });
 
   it("logs error and calls process.exit(1) on connection failure", async () => {
@@ -206,9 +204,7 @@ describe("database connectDB", () => {
     connectDB();
     await new Promise((r) => setImmediate(r));
 
-    expect(mockLoggerError).toHaveBeenCalledWith(
-      expect.stringContaining("connection refused")
-    );
+    expect(mockLoggerError).toHaveBeenCalledWith(expect.stringContaining("connection refused"));
     expect(mockExit).toHaveBeenCalledWith(1);
   });
 });

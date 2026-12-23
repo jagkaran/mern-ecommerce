@@ -4,12 +4,16 @@ const Product = require("../models/productModel");
 const User = require("../models/userModel");
 const ErrorHandler = require("../utils/errorHandler");
 const logger = require("../utils/logger");
-const { withTransaction } = require("../utils/transaction");
+const { withTransactionAndRetry } = require("../utils/transaction");
 const { computeOrderPricing } = require("../utils/pricing");
 const couponService = require("./couponService");
 const paymentService = require("./paymentService");
 const emailService = require("./emailService");
 const { mintClaimToken } = require("./claimService");
+
+// Hard cap on line items per order: stops runaway payloads from blocking
+// the event loop and bounds coupon/stock work per order.
+const MAX_ORDER_ITEMS = 100;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Section 1: Cart Validation
@@ -22,7 +26,7 @@ const { mintClaimToken } = require("./claimService");
 async function validateCartItems(orderItems) {
   const productIds = [...new Set(orderItems.map((i) => String(i.product)))];
   const products = await Product.find({ _id: { $in: productIds } })
-    .select("name price stock category")
+    .select("name price stock category images")
     .lean();
 
   const productMap = new Map(products.map((p) => [p._id.toString(), p]));
@@ -152,13 +156,19 @@ async function persistOrder({
   userId,
   guestEmail,
 }) {
-  return withTransaction(async (session) => {
+  return withTransactionAndRetry(async (session) => {
     // Create order document
     const newOrder = await Order.create(
       [
         {
           shippingInfo,
-          orderItems,
+          orderItems: orderItems.map((item) => ({
+            name: item.product.name,
+            price: item.product.price,
+            quantity: item.quantity,
+            image: item.product.images?.[0]?.url || item.product.image || "",
+            product: item.product._id,
+          })),
           paymentInfo,
           itemPrice: pricing.itemPrice,
           taxPrice: pricing.taxPrice,
@@ -175,13 +185,18 @@ async function persistOrder({
       { session }
     );
 
-    // Deduct stock
+    // Deduct stock atomically. The conditional update only decrements when
+    // stock >= quantity, so two concurrent orders cannot oversell: the loser
+    // hits a write conflict on commit and is retried by withTransactionAndRetry.
     for (const item of orderItems) {
-      await Product.findByIdAndUpdate(
-        item.product,
+      const result = await Product.findOneAndUpdate(
+        { _id: item.product._id, stock: { $gte: item.quantity } },
         { $inc: { stock: -item.quantity } },
         { session, returnDocument: "after", runValidators: true }
       );
+      if (!result) {
+        throw new ErrorHandler(`Insufficient stock for product: ${item.product}`, 400);
+      }
     }
 
     // Redeem coupon if used
@@ -202,9 +217,7 @@ async function persistOrder({
     if (!userId) {
       const claimToken = mintClaimToken(orderDoc._id.toString(), guestEmail);
       orderDoc.guestEmail = guestEmail;
-      orderDoc.claimTokenHash = crypto.createHash("sha256")
-        .update(claimToken)
-        .digest("hex");
+      orderDoc.claimTokenHash = crypto.createHash("sha256").update(claimToken).digest("hex");
       await orderDoc.save({ session });
       return { order: orderDoc, claimToken };
     }
@@ -218,24 +231,42 @@ async function persistOrder({
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
- * Send order confirmation email (best-effort).
+ * Send order confirmation email after the response has been sent, so the
+ * client is never blocked on SMTP latency or timeouts. Best-effort: a
+ * failed email never invalidates an already-paid order.
+ *
+ * Resolves the recipient email for authenticated users from the DB (guest
+ * email is passed straight through), then delegates to emailService.
  */
-async function sendOrderConfirmation(userId, guestEmail, order, coupon) {
-  if (userId) {
+async function sendOrderConfirmationAfterCreate(order, userId, guestEmail) {
+  let email = guestEmail || null;
+  let name = null;
+
+  if (userId && !email) {
     try {
       const userDoc = await User.findById(userId).select("name email").lean();
-      if (userDoc?.email) {
-        await emailService.sendOrderConfirmation(userDoc.email, order, userDoc.name);
-      }
-      logger.info(`Order created: ${order._id} by user ${userId}` +
-        (coupon ? ` (coupon ${coupon.code})` : ""));
+      email = userDoc?.email || null;
+      name = userDoc?.name || null;
     } catch (e) {
       logger.warn(`Order confirmation lookup failed for ${userId}: ${e.message}`);
     }
-  } else if (guestEmail) {
-    await emailService.sendOrderConfirmation(guestEmail, order);
-    logger.info(`Order created: ${order._id} for guest ${guestEmail}` +
-      (coupon ? ` (coupon ${coupon.code})` : ""));
+  }
+
+  if (!email) {
+    logger.warn(`Order confirmation skipped for order ${order._id}: no recipient email`);
+    return;
+  }
+
+  try {
+    await emailService.sendOrderConfirmation(email, order, name);
+    logger.info(
+      `Order confirmation email sent (after response) for order ${order._id}` +
+        (userId ? ` to user ${userId}` : ` to guest ${guestEmail}`)
+    );
+  } catch (error) {
+    // Best-effort: the order is already committed and paid. Operators see
+    // the log line; the user can fetch their order from /orders/me.
+    logger.error(`Order confirmation email failed for order ${order._id}: ${error.message}`);
   }
 }
 
@@ -262,9 +293,7 @@ async function createOrder(
   userId,
   opts = {}
 ) {
-  const guestEmail = opts.guestEmail
-    ? sanitizeEmail(opts.guestEmail)
-    : null;
+  const guestEmail = opts.guestEmail ? sanitizeEmail(opts.guestEmail) : null;
 
   if (!userId && !guestEmail) {
     throw new ErrorHandler("Email is required for guest checkout", 400);
@@ -274,6 +303,10 @@ async function createOrder(
     throw new ErrorHandler("At least one order item is required", 400);
   }
 
+  if (orderItems.length > MAX_ORDER_ITEMS) {
+    throw new ErrorHandler(`Order too large: maximum ${MAX_ORDER_ITEMS} items per order`, 400);
+  }
+
   // 1. Validate cart
   const cart = await validateCartItems(orderItems);
 
@@ -281,19 +314,17 @@ async function createOrder(
   const coupon = await processCoupon(couponCode, userId, cart);
 
   // 3. Compute pricing
-  const pricing = await computeOrderPricing(
-    orderItems,
-    coupon,
-    cart.validatedItems
-  );
+  const pricing = await computeOrderPricing(orderItems, coupon, cart.validatedItems);
 
   // 4. Verify payment
   await verifyPayment(paymentInfo, pricing.totalPrice);
 
-  // 5. Persist order
+  // 5. Persist order — embed DB-authoritative line items (name/price/image
+  //    from the product, quantity from the validated cart), never the raw
+  //    client array (B6).
   const result = await persistOrder({
     shippingInfo,
-    orderItems,
+    orderItems: cart.validatedItems,
     paymentInfo,
     pricing,
     coupon,
@@ -312,9 +343,9 @@ async function createOrder(
     }
   }
 
-  // 7. Send confirmation
-  await sendOrderConfirmation(userId, guestEmail, result, coupon);
-
+  // 7. Confirmation email is sent by the controller AFTER the response
+  //    (sendOrderConfirmationAfterCreate) so SMTP latency never blocks
+  //    the client. Best-effort here too.
   return result;
 }
 
@@ -326,4 +357,4 @@ function sanitizeEmail(email) {
   return String(email).toLowerCase().trim();
 }
 
-module.exports = { createOrder };
+module.exports = { createOrder, sendOrderConfirmationAfterCreate };

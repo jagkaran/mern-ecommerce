@@ -1,5 +1,5 @@
 const mongoose = require("mongoose");
-const logger   = require("../utils/logger");
+const logger = require("../utils/logger");
 
 // Task 2.3 — MongoDB Connection Pool configuration.
 // These options tune how many simultaneous connections the driver maintains,
