@@ -633,8 +633,8 @@ exports.validatePagination = [
  * to validate the productId and review id query parameters.
  */
 exports.validateReviewId = [
-  query("productId").notEmpty().isMongoId().withMessage("Invalid product ID"),
-  query("id").notEmpty().isMongoId().withMessage("Invalid review ID"),
+  query("id").notEmpty().isMongoId().withMessage("Invalid ID"),
+  query("productId").optional({ checkFalsy: true }).isMongoId().withMessage("Invalid product ID"),
   this.handleValidationErrors,
 ];
 

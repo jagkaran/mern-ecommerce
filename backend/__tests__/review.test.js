@@ -7,13 +7,15 @@ const Order = require("../models/orderModel");
 const Review = require("../models/reviewModel");
 
 const ts = Date.now();
+let u1;
+let u2;
 let userCookie = "";
 let user2Cookie = "";
 let productId = "";
 let reviewId = "";
 
 beforeAll(async () => {
-  const [u1, u2] = await Promise.all([
+  [u1, u2] = await Promise.all([
     User.create({
       name: "Reviewer One",
       email: `reviewer1_${ts}@example.com`,

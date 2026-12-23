@@ -20,6 +20,19 @@ jest.mock("../utils/transaction", () => ({
       await session.endSession();
     }
   },
+  // orderService (B6) imports withTransactionAndRetry; in the single-node
+  // mock there's no replica-set transaction to retry, so delegate straight
+  // through to the withTransaction stand-in.
+  withTransactionAndRetry: async (fn) => {
+    // eslint-disable-next-line global-require
+    const mongoose = require("mongoose");
+    const session = await mongoose.startSession();
+    try {
+      return await fn(session);
+    } finally {
+      await session.endSession();
+    }
+  },
 }));
 
 const mongoose = require("mongoose");
