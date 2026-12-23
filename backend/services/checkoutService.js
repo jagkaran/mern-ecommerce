@@ -1,4 +1,5 @@
 const ErrorHandler = require("../utils/errorHandler");
+const Order = require("../models/orderModel");
 const Product = require("../models/productModel");
 const couponService = require("./couponService");
 const { computeOrderPricing } = require("../utils/pricing");
@@ -66,6 +67,18 @@ async function quote(orderItems, options = {}) {
   let coupon = null;
   let couponReason = "(none)";
   if (couponCode) {
+    // Mirror order creation's first-order computation so /payment/process and
+    // /order/new agree on first-order coupon eligibility before any
+    // PaymentIntent is minted (B7).
+    let isFirstOrder = true;
+    if (userId) {
+      const priorOrderCount = await Order.countDocuments({
+        user: userId,
+        paidAt: { $exists: true },
+      });
+      isFirstOrder = priorOrderCount === 0;
+    }
+
     try {
       const verdict = await couponService.evaluateForCart(couponCode, {
         subtotal,
@@ -73,7 +86,7 @@ async function quote(orderItems, options = {}) {
         categories: [...categories],
         productIds: orderItems.map((i) => String(i.product)),
         user: userId,
-        isFirstOrder: undefined,
+        isFirstOrder,
       });
       if (verdict.valid) {
         coupon = {
