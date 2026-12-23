@@ -18,6 +18,7 @@
 
 const Product = require("../models/productModel");
 const Order = require("../models/orderModel");
+const Review = require("../models/reviewModel");
 const ErrorHandler = require("../utils/errorHandler");
 const catchAsyncErrors = require("../middleware/catchAsyncErrors");
 const ApiFeatures = require("../utils/apiFeatures");
@@ -200,18 +201,16 @@ exports.getAdminProducts = catchAsyncErrors(async (req, res, _next) => {
     Product.countDocuments(),
   ]);
   const totalPages = Math.ceil(productCount / limit);
-  res
-    .status(200)
-    .json({
-      success: true,
-      productCount,
-      products,
-      page,
-      limit,
-      totalPages,
-      hasNextPage: page < totalPages,
-      hasPrevPage: page > 1,
-    });
+  res.status(200).json({
+    success: true,
+    productCount,
+    products,
+    page,
+    limit,
+    totalPages,
+    hasNextPage: page < totalPages,
+    hasPrevPage: page > 1,
+  });
 });
 
 /**
@@ -230,7 +229,10 @@ exports.getProductDetails = catchAsyncErrors(async (req, res, next) => {
   if (!product) {
     return next(new ErrorHandler("Product not found", 404));
   }
-  res.status(200).json({ success: true, product });
+  // Attach reviews from the dedicated Review collection (C6b) so the PDP
+  // keeps receiving product.reviews as before.
+  const reviews = await Review.find({ product: product._id }).sort({ createdAt: -1 }).lean();
+  res.status(200).json({ success: true, product: { ...product.toObject(), reviews } });
 });
 
 /**
@@ -324,14 +326,19 @@ exports.createProductReview = catchAsyncErrors(async (req, res, next) => {
     );
   }
 
-  const existingReview = product.reviews.find(
-    (rev) => rev.user.toString() === req.user._id.toString()
-  );
+  const existingReview = await Review.findOne({
+    product: productId,
+    user: req.user._id,
+  });
   if (existingReview) {
     existingReview.rating = Number(rating);
     existingReview.comment = comment;
+    // Deliberately keep the original createdAt so readers know when the
+    // review was first written.
+    await existingReview.save();
   } else {
-    product.reviews.push({
+    await Review.create({
+      product: productId,
       user: req.user.id,
       profileImg: req.user.profilePic?.url || "",
       name: req.user.name,
@@ -340,9 +347,25 @@ exports.createProductReview = catchAsyncErrors(async (req, res, next) => {
       createdAt: new Date(),
     });
   }
-  const { ratings, numOfReviews } = recalculateRatings(product.reviews);
-  product.ratings = ratings;
-  product.numOfReviews = numOfReviews;
+
+  // Recalculate ratings from the Review collection.
+  const stats = await Review.aggregate([
+    { $match: { product: productId } },
+    {
+      $group: {
+        _id: null,
+        ratings: { $avg: "$rating" },
+        numOfReviews: { $sum: 1 },
+      },
+    },
+  ]);
+  if (stats.length > 0) {
+    product.ratings = stats[0].ratings;
+    product.numOfReviews = stats[0].numOfReviews;
+  } else {
+    product.ratings = 0;
+    product.numOfReviews = 0;
+  }
   await product.save({ validateBeforeSave: false });
   res.status(200).json({ success: true });
 });
@@ -363,7 +386,8 @@ exports.getProductReviews = catchAsyncErrors(async (req, res, next) => {
   if (!product) {
     return next(new ErrorHandler("Product not found", 404));
   }
-  res.status(200).json({ success: true, reviews: product.reviews });
+  const reviews = await Review.find({ product: product._id }).sort({ createdAt: -1 }).lean();
+  res.status(200).json({ success: true, reviews });
 });
 
 /**
@@ -382,9 +406,10 @@ exports.deleteProductReview = catchAsyncErrors(async (req, res, next) => {
   if (!product) {
     return next(new ErrorHandler("Product not found", 404));
   }
-  const targetReview = product.reviews.find(
-    (rev) => rev._id.toString() === req.query.id.toString()
-  );
+  const targetReview = await Review.findOne({
+    _id: req.query.id,
+    product: product._id,
+  });
   if (!targetReview) {
     return next(new ErrorHandler("Review not found", 404));
   }
@@ -394,12 +419,26 @@ exports.deleteProductReview = catchAsyncErrors(async (req, res, next) => {
   if (!isOwner && !isAdmin) {
     return next(new ErrorHandler("You are not authorized to delete this review", 403));
   }
-  const reviews = product.reviews.filter((rev) => rev._id.toString() !== req.query.id.toString());
-  const { ratings, numOfReviews } = recalculateRatings(reviews);
-  await Product.findByIdAndUpdate(
-    req.query.productId,
-    { reviews, ratings, numOfReviews },
-    { returnDocument: "after", runValidators: true }
-  );
+  await Review.deleteOne({ _id: req.query.id });
+
+  // Recalculate ratings from the Review collection.
+  const stats = await Review.aggregate([
+    { $match: { product: product._id } },
+    {
+      $group: {
+        _id: null,
+        ratings: { $avg: "$rating" },
+        numOfReviews: { $sum: 1 },
+      },
+    },
+  ]);
+  if (stats.length > 0) {
+    product.ratings = stats[0].ratings;
+    product.numOfReviews = stats[0].numOfReviews;
+  } else {
+    product.ratings = 0;
+    product.numOfReviews = 0;
+  }
+  await product.save({ validateBeforeSave: false });
   res.status(200).json({ success: true });
 });

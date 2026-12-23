@@ -4,6 +4,7 @@ const app = require("../app");
 const User = require("../models/userModel");
 const Product = require("../models/productModel");
 const Order = require("../models/orderModel");
+const Review = require("../models/reviewModel");
 
 const ts = Date.now();
 let userCookie = "";
@@ -121,8 +122,8 @@ describe("Review API — create & fetch", () => {
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
     // capture review id for later tests
-    const prod = await Product.findById(productId);
-    reviewId = prod.reviews[0]?._id?.toString();
+    const review = await Review.findOne({ product: productId, user: u1._id });
+    reviewId = review?._id?.toString();
   });
 
   it("PUT /api/v1/review → 200 second user adds review", async () => {
@@ -160,9 +161,9 @@ describe("Review API — update existing review", () => {
       .send({ rating: 2, comment: "Actually not that good", productId });
     expect(res.status).toBe(200);
     // verify numOfReviews did NOT increase (update, not insert)
-    const prod = await Product.findById(productId);
+    const reviewCount = await Review.countDocuments({ product: productId });
     // we have exactly 2 users who reviewed, so count should stay at 2
-    expect(prod.reviews.length).toBe(2);
+    expect(reviewCount).toBe(2);
   });
 
   it("PUT /api/v1/review → 404 for unknown product", async () => {
@@ -185,8 +186,7 @@ describe("Review API — delete", () => {
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
     // verify the review is actually gone
-    const prod = await Product.findById(productId);
-    const stillExists = prod.reviews.some((r) => r._id.toString() === reviewId);
+    const stillExists = await Review.exists({ _id: reviewId });
     expect(stillExists).toBe(false);
   });
 

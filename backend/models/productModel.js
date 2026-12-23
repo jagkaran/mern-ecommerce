@@ -49,38 +49,6 @@ const productSchema = new mongoose.Schema({
     type: Number,
     default: 0,
   },
-  reviews: [
-    {
-      user: {
-        type: mongoose.Schema.ObjectId,
-        ref: "User",
-        required: true,
-      },
-      profileImg: {
-        type: String,
-        required: true,
-      },
-      name: {
-        type: String,
-        required: true,
-      },
-      rating: {
-        type: Number,
-        required: true,
-      },
-      comment: {
-        type: String,
-        required: true,
-      },
-      // Timestamp for when the review was first submitted.
-      // When a user edits their review we deliberately keep the original
-      // createdAt so readers know when the review was first written.
-      createdAt: {
-        type: Date,
-        default: Date.now,
-      },
-    },
-  ],
 
   createdBy: {
     type: mongoose.Schema.ObjectId,

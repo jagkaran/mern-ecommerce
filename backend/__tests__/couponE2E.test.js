@@ -16,6 +16,7 @@ const mongoose = require("mongoose");
 const request = require("supertest");
 const app = require("../app");
 const Coupon = require("../models/couponModel");
+const Redemption = require("../models/redemptionModel");
 const User = require("../models/userModel");
 const Product = require("../models/productModel");
 const Order = require("../models/orderModel");
@@ -821,7 +822,7 @@ describe("§6 Admin CRUD — full lifecycle", () => {
 // ════════════════════════════════════════════════════════════════════════════
 
 describe("§7 Redemption log — granular attribution", () => {
-  it("redeemInTransaction appends user/email/orderId/discountAmount to redemptions[]", async () => {
+  it("redeemInTransaction creates a Redemption record with user/email/orderId/discountAmount", async () => {
     const c = await fixtureCoupon({ discountType: "percentage", discountValue: 10 });
     const userId = new mongoose.Types.ObjectId();
     const orderId = new mongoose.Types.ObjectId();
@@ -832,12 +833,13 @@ describe("§7 Redemption log — granular attribution", () => {
       orderId,
       discountAmount: 5,
     });
-    const updated = await Coupon.findOne({ code: c.code }).select("redemptions usedCount");
-    expect(updated.usedCount).toBe(1);
-    expect(updated.redemptions).toHaveLength(1);
-    expect(updated.redemptions[0].email).toBe("trace@x.io");
-    expect(updated.redemptions[0].discountAmount).toBe(5);
-    expect(updated.redemptions[0].orderId.toString()).toBe(orderId.toString());
+    const coupon = await Coupon.findOne({ code: c.code });
+    expect(coupon.usedCount).toBe(1);
+    const redemptions = await Redemption.find({ coupon: coupon._id });
+    expect(redemptions).toHaveLength(1);
+    expect(redemptions[0].email).toBe("trace@x.io");
+    expect(redemptions[0].discountAmount).toBe(5);
+    expect(redemptions[0].orderId.toString()).toBe(orderId.toString());
   });
 
   it("analytics aggregation returns totals + per-coupon breakdown", async () => {

@@ -17,6 +17,7 @@
 // touches the database.
 
 const Coupon = require("../models/couponModel");
+const Redemption = require("../models/redemptionModel");
 const ErrorHandler = require("../utils/errorHandler");
 const logger = require("../utils/logger");
 const engine = require("./couponEngine");
@@ -174,34 +175,37 @@ async function bestDeal(context = {}) {
  */
 async function redeemInTransaction({ code, userId, email, orderId, discountAmount, session }) {
   if (!code) throw new ErrorHandler("Coupon code required for redemption", 400);
-  const result = await Coupon.findOneAndUpdate(
-    {
-      code,
-      active: true,
-      $or: [
-        { usageLimit: null },
-        { usageLimit: { $exists: false } },
-        { $expr: { $lt: ["$usedCount", "$usageLimit"] } },
-      ],
-    },
-    {
-      $inc: { usedCount: 1 },
-      $push: {
-        redemptions: {
-          user: userId || null,
-          email: email || null,
-          orderId,
-          discountAmount: Number(discountAmount) || 0,
-          at: new Date(),
-        },
-      },
-    },
-    { returnDocument: "after", session }
-  );
-  if (!result) {
+  const coupon = await Coupon.findOne({
+    code,
+    active: true,
+    $or: [
+      { usageLimit: null },
+      { usageLimit: { $exists: false } },
+      { $expr: { $lt: ["$usedCount", "$usageLimit"] } },
+    ],
+  }).session(session);
+  if (!coupon) {
     throw new ErrorHandler("Coupon is no longer available (sold out or expired)", 409);
   }
-  return result;
+
+  // Atomically increment usedCount.
+  await Coupon.findOneAndUpdate({ _id: coupon._id }, { $inc: { usedCount: 1 } }, { session });
+
+  // Append a standalone redemption record (C6b).
+  await Redemption.create(
+    [
+      {
+        coupon: coupon._id,
+        user: userId || null,
+        email: email || null,
+        orderId,
+        discountAmount: Number(discountAmount) || 0,
+        at: new Date(),
+      },
+    ],
+    { session }
+  );
+  return coupon;
 }
 
 // ─── Admin CRUD ─────────────────────────────────────────────────────────────
@@ -290,16 +294,24 @@ async function listAllCoupons() {
 // ─── Analytics ──────────────────────────────────────────────────────────────
 
 async function getAnalytics() {
-  const coupons = await Coupon.find()
-    .select("code name discountType usedCount redemptions active")
-    .lean();
+  const coupons = await Coupon.find().select("code name discountType usedCount active").lean();
+  const redemptions = await Redemption.find().lean();
   let totalRedeemed = 0;
   let totalDiscountCents = 0;
   const byDay = new Map();
   const byCode = [];
 
+  // Group redemptions by coupon id.
+  const redemptionsByCoupon = new Map();
+  for (const r of redemptions) {
+    const key = r.coupon ? r.coupon.toString() : null;
+    if (!key) continue;
+    if (!redemptionsByCoupon.has(key)) redemptionsByCoupon.set(key, []);
+    redemptionsByCoupon.get(key).push(r);
+  }
+
   for (const coupon of coupons) {
-    const redeemed = coupon.redemptions || [];
+    const redeemed = redemptionsByCoupon.get(coupon._id.toString()) || [];
     totalRedeemed += redeemed.length;
     let codeDiscount = 0;
     for (const r of redeemed) {
