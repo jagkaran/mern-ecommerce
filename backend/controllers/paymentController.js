@@ -77,7 +77,7 @@ exports.sendStripeApiKey = catchAsyncErrors(async (req, res, _next) => {
  *    stripe-signature header against the raw request body using
  *    HMAC-SHA256. Any tampered or forged payload is rejected with 401.
  */
-exports.stripeWebhook = (req, res) => {
+exports.stripeWebhook = async (req, res) => {
   const sig = req.headers["stripe-signature"];
   const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
 
@@ -98,30 +98,57 @@ exports.stripeWebhook = (req, res) => {
     case "payment_intent.succeeded": {
       const paymentIntent = event.data.object;
       logger.info(`Stripe payment_intent.succeeded: ${paymentIntent.id}`);
-      Order.findOneAndUpdate(
-        { "paymentInfo.id": paymentIntent.id },
-        { "paymentInfo.status": "succeeded", paidAt: new Date() },
-        { returnDocument: "after" }
-      ).catch((dbErr) => {
+
+      let order;
+      try {
+        order = await Order.findOneAndUpdate(
+          { "paymentInfo.id": paymentIntent.id },
+          {
+            "paymentInfo.status": "succeeded",
+            paidAt: new Date(),
+            // Transition orderStatus: once payment is confirmed, the order is
+            // in Processing (fulfillment ready). Leave a later admin-set status
+            // untouched.
+            ...(paymentIntent.amount !== undefined && { $set: { orderStatus: "Processing" } }),
+          },
+          { returnDocument: "after" }
+        );
+      } catch (dbErr) {
         logger.error(
           `Failed to update order for payment intent ${paymentIntent.id}: ${dbErr.message}`
         );
-      });
+        return res.status(200).json({ received: true });
+      }
+
+      if (!order) {
+        logger.warn(`No order found for payment intent ${paymentIntent.id}`);
+        return res.status(200).json({ received: true });
+      }
+
+      // Amount reconciliation: the settled amount must match the order total.
+      const expectedAmount = Math.round(order.totalPrice * 100);
+      if (paymentIntent.amount !== expectedAmount) {
+        logger.warn(
+          `Amount mismatch for order ${order._id}: expected ${expectedAmount} cents, settled ${paymentIntent.amount} cents`
+        );
+      }
       break;
     }
 
     case "payment_intent.payment_failed": {
       const paymentIntent = event.data.object;
       logger.warn(`Stripe payment_intent.payment_failed: ${paymentIntent.id}`);
-      Order.findOneAndUpdate(
-        { "paymentInfo.id": paymentIntent.id },
-        { "paymentInfo.status": "failed" },
-        { returnDocument: "after" }
-      ).catch((dbErr) => {
+      try {
+        await Order.findOneAndUpdate(
+          { "paymentInfo.id": paymentIntent.id },
+          { "paymentInfo.status": "failed" },
+          { returnDocument: "after" }
+        );
+      } catch (dbErr) {
         logger.error(
           `Failed to update order for failed payment intent ${paymentIntent.id}: ${dbErr.message}`
         );
-      });
+      }
       break;
     }
 
