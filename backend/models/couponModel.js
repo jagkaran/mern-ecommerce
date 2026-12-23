@@ -88,4 +88,9 @@ const couponSchema = new mongoose.Schema(
 // and /best-deal — avoids a collection scan once we have many coupons.
 couponSchema.index({ active: 1, startAt: 1, endAt: 1 });
 
+// Strip server-only fields when sending to the client.
+couponSchema.methods.toClientJSON = function toClientJSON() {
+  return this.toObject({ versionKey: false });
+};
+
 module.exports = mongoose.model("Coupon", couponSchema);

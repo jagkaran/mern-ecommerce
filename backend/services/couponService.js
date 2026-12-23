@@ -175,21 +175,22 @@ async function bestDeal(context = {}) {
  */
 async function redeemInTransaction({ code, userId, email, orderId, discountAmount, session }) {
   if (!code) throw new ErrorHandler("Coupon code required for redemption", 400);
-  const coupon = await Coupon.findOne({
-    code,
-    active: true,
-    $or: [
-      { usageLimit: null },
-      { usageLimit: { $exists: false } },
-      { $expr: { $lt: ["$usedCount", "$usageLimit"] } },
-    ],
-  }).session(session);
+  const coupon = await Coupon.findOneAndUpdate(
+    {
+      code,
+      active: true,
+      $or: [
+        { usageLimit: null },
+        { usageLimit: { $exists: false } },
+        { $expr: { $lt: ["$usedCount", "$usageLimit"] } },
+      ],
+    },
+    { $inc: { usedCount: 1 } },
+    { session, new: true }
+  );
   if (!coupon) {
     throw new ErrorHandler("Coupon is no longer available (sold out or expired)", 409);
   }
-
-  // Atomically increment usedCount.
-  await Coupon.findOneAndUpdate({ _id: coupon._id }, { $inc: { usedCount: 1 } }, { session });
 
   // Append a standalone redemption record (C6b).
   await Redemption.create(
@@ -255,6 +256,7 @@ async function createCoupon(body, createdBy = null) {
 }
 
 async function updateCoupon(id, body) {
+  if (body.code !== undefined) throw new ErrorHandler("Coupon code is immutable", 400);
   const fields = pickFields(body, WRITABLE_COUPON_FIELDS);
   const updated = await Coupon.findByIdAndUpdate(id, fields, {
     returnDocument: "after",
