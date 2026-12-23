@@ -187,9 +187,10 @@ describe("Review API — delete", () => {
       .set("Cookie", userCookie);
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
-    // verify the review is actually gone
+    // verify the review is actually gone (Mongoose#exists returns null, not
+    // false, when nothing matches)
     const stillExists = await Review.exists({ _id: reviewId });
-    expect(stillExists).toBe(false);
+    expect(stillExists).toBeNull();
   });
 
   it("DELETE /api/v1/review → 404 for unknown product", async () => {
