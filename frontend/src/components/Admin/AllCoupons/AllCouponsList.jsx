@@ -1,6 +1,8 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
+import IconButton from "@mui/material/IconButton";
+import ContentCopy from "@mui/icons-material/ContentCopy";
 import { useToast } from "../../../hooks/useToast";
 import AdminTable from "../../../design/AdminTable";
 import { BodyText, GhostBtn } from "../../../design/primitives";
@@ -81,6 +83,22 @@ function AllCouponsList({ coupons }) {
   const toast = useToast();
   const { isDeleted, isToggled, error } = useSelector((s) => s.coupon);
 
+  // ponytail: native clipboard API, no fallback lib; ceiling is non-secure
+  // contexts (no clipboard) — guarded below so it never crashes.
+  const copyCode = useCallback(
+    (code) => {
+      if (!code || !navigator.clipboard?.writeText) {
+        toast.error("Copy unavailable");
+        return;
+      }
+      navigator.clipboard.writeText(code).then(
+        () => toast.success("Coupon code copied"),
+        () => toast.error("Failed to copy code")
+      );
+    },
+    [toast]
+  );
+
   const [confirmDelete, setConfirmDelete] = useState(null);
 
   const { page, perPage, totalPages, paginated, setPage, setPerPage } = useAdminPagination(
@@ -154,8 +172,25 @@ function AllCouponsList({ coupons }) {
               onMouseEnter={(e) => (e.currentTarget.style.background = "var(--t-neutral-50)")}
               onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
             >
-              <td style={{ ...AdminTable.tdStyle, fontFamily: "monospace", fontWeight: 600 }}>
+              <td
+                style={{
+                  ...AdminTable.tdStyle,
+                  fontFamily: "monospace",
+                  fontWeight: 600,
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 8,
+                }}
+              >
                 {coupon.code}
+                <IconButton
+                  size="small"
+                  onClick={() => copyCode(coupon.code)}
+                  aria-label="Copy coupon code"
+                  title="Copy code"
+                >
+                  <ContentCopy fontSize="small" />
+                </IconButton>
               </td>
               <td style={AdminTable.tdStyle}>{coupon.name}</td>
               <td style={AdminTable.tdStyle}>
