@@ -22,11 +22,14 @@ function renderCoupons() {
   return render(
     <MemoryRouter initialEntries={["/admin/coupons"]}>
       <Routes>
-        <Route path="*" element={
-          <Provider store={store}>
-            <AllCouponsList coupons={coupons} />
-          </Provider>
-        } />
+        <Route
+          path="*"
+          element={
+            <Provider store={store}>
+              <AllCouponsList coupons={coupons} />
+            </Provider>
+          }
+        />
       </Routes>
     </MemoryRouter>
   );
