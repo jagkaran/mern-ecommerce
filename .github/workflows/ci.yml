@@ -64,7 +64,7 @@ jobs:
         with:
           node-version: ${{ matrix.node-version }}
           cache: npm
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: ~/.cache/mongodb-binaries
           key: mongodb-binaries-${{ env.MONGOMS_VERSION }}-${{ env.MONGOMS_DISTRO }}
@@ -130,7 +130,7 @@ jobs:
       - run: npm ci --prefix frontend
       - run: npm run build --prefix frontend
       - name: Upload build output
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         if: always()
         with:
           name: fe-build
