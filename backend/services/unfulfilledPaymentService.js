@@ -119,20 +119,21 @@ async function fulfill(paymentIntentId, { shippingInfo, userId, guestEmail }) {
     quantity: item.quantity,
   }));
 
-  // Server-side pricing (authoritative — never trust stored amounts)
+  // Server-side pricing (authoritative — never trust stored amounts).
+  // pricing.validatedItems carries real product documents ({ product: <doc>, quantity }).
   const pricing = await computeOrderPricing(orderItems, null);
 
   return withTransactionAndRetry(async (session) => {
-    // Create order
+    // Create order — validatedItems carry real product docs, not raw id strings.
     const newOrder = await Order.create(
       [
         {
           shippingInfo,
-          orderItems: orderItems.map((item) => ({
+          orderItems: pricing.validatedItems.map((item) => ({
             name: item.product.name,
             price: item.product.price,
             quantity: item.quantity,
-            image: item.product.images?.[0]?.url || item.product.image || "",
+            image: item.product.image || item.product.images?.[0]?.url || "",
             product: item.product._id,
           })),
           paymentInfo: {
@@ -154,19 +155,16 @@ async function fulfill(paymentIntentId, { shippingInfo, userId, guestEmail }) {
       { session }
     );
 
-    // Deduct stock atomically
-    for (const item of orderItems) {
-      const product = await Product.findById(item.product).lean();
-      if (!product) {
-        throw new ErrorHandler(`Product not found: ${item.product}`, 404);
-      }
+    // Deduct stock atomically — validatedItems already hold the fetched product docs.
+    // The $gte guard makes this atomic inside the transaction (TOCTOU-safe).
+    for (const item of pricing.validatedItems) {
       const result = await Product.findOneAndUpdate(
-        { _id: item.product, stock: { $gte: item.quantity } },
+        { _id: item.product._id, stock: { $gte: item.quantity } },
         { $inc: { stock: -item.quantity } },
         { session, returnDocument: "after", runValidators: true }
       );
       if (!result) {
-        throw new ErrorHandler(`Insufficient stock for product: ${item.product}`, 400);
+        throw new ErrorHandler(`Insufficient stock for product: ${item.product.name}`, 400);
       }
     }
 
