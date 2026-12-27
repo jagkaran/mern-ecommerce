@@ -5,6 +5,18 @@ const logger = require("../utils/logger");
 const paymentService = require("../services/paymentService");
 const checkoutService = require("../services/checkoutService");
 
+// Fail fast in production if STRIPE_WEBHOOK_SECRET is not set. Without it the
+// webhook returns 500 on every Stripe call, Stripe retries until it gives up,
+// and paidAt / orderStatus never get backfilled by Stripe. Sync /order/new
+// still works (webhook is the redundant backup), but the app should not boot
+// into production with a silently-broken webhook.
+if (process.env.NODE_ENV?.toLowerCase() === "production" && !process.env.STRIPE_WEBHOOK_SECRET) {
+  throw new Error(
+    "STRIPE_WEBHOOK_SECRET is required in production. Set it in the environment " +
+      "(whsec_ value from the Stripe dashboard) before starting the server."
+  );
+}
+
 /**
  * Create a Stripe PaymentIntent and return the client secret to the frontend.
  *
@@ -106,10 +118,8 @@ exports.stripeWebhook = async (req, res) => {
           {
             "paymentInfo.status": "succeeded",
             paidAt: new Date(),
-            // Transition orderStatus: once payment is confirmed, the order is
-            // in Processing (fulfillment ready). Leave a later admin-set status
-            // untouched.
-            ...(paymentIntent.amount !== undefined && { $set: { orderStatus: "Processing" } }),
+            // orderStatus default is already "Processing" (orderModel.js:158).
+            // Leave a later admin-set status untouched — don't clobber it here.
           },
           { returnDocument: "after" }
         );

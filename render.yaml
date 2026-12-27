@@ -43,4 +43,11 @@ services:
       # Provision a Redis instance on Render and paste the Internal Connection URL.
       - key: REDIS_URL
         sync: false
+      # Stripe webhook HMAC secret — REQUIRED in production. Without it every
+      # webhook call returns 500 and Stripe retries until it gives up, so paidAt
+      # / status never get backfilled by Stripe (sync /order/new still works,
+      # webhook is the redundant backup). Paste the real whsec_ value in the
+      # Render dashboard; do not commit it here.
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false
     autoDeploy: true
