@@ -9,7 +9,13 @@ module.exports = (err, req, res, _next) => {
   err.statusCode = err.statusCode || 500;
   err.message = err.message || "Internal Server Error";
   if (req.originalUrl && req.originalUrl.includes("/payment/recover")) {
-    console.error("[DIAG recoverError] url=%s status=%s name=%s message=%s", req.originalUrl, err.statusCode, err.name, err.message);
+    console.error(
+      "[DIAG recoverError] %s status=%s name=%s msg=%s",
+      req.originalUrl,
+      err.statusCode,
+      err.name,
+      err.message
+    );
   }
 
   // Cast error — wrong MongoDB ID/string type

@@ -16,13 +16,12 @@ exports.handleValidationErrors = (req, res, next) => {
   if (!errors.isEmpty()) {
     if (req.originalUrl && req.originalUrl.includes("/payment/recover")) {
       console.error(
-        "[DIAG recover] url=%s ct=%s bodyKeys=%j body=%j errors=%j",
+        "[DIAG recover] %s ct=%s keys=%j",
         req.originalUrl,
         req.headers["content-type"],
-        Object.keys(req.body || {}),
-        req.body,
-        JSON.stringify(errors.array())
+        Object.keys(req.body || {})
       );
+      console.error("[DIAG recover] body=%j errs=%j", req.body, JSON.stringify(errors.array()));
     }
     const firstError = errors.array()[0];
     const message = firstError.msg || "Validation failed";
