@@ -8,15 +8,6 @@ const isProduction = process.env.NODE_ENV?.toLowerCase() === "production";
 module.exports = (err, req, res, _next) => {
   err.statusCode = err.statusCode || 500;
   err.message = err.message || "Internal Server Error";
-  if (req.originalUrl && req.originalUrl.includes("/payment/recover")) {
-    console.error(
-      "[DIAG recoverError] %s status=%s name=%s msg=%s",
-      req.originalUrl,
-      err.statusCode,
-      err.name,
-      err.message
-    );
-  }
 
   // Cast error — wrong MongoDB ID/string type
   if (err.name === "CastError") {

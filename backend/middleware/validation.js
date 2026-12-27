@@ -14,15 +14,6 @@ const { isDisposableEmail } = require("../services/emailQualityService");
 exports.handleValidationErrors = (req, res, next) => {
   const errors = validationResult(req);
   if (!errors.isEmpty()) {
-    if (req.originalUrl && req.originalUrl.includes("/payment/recover")) {
-      console.error(
-        "[DIAG recover] %s ct=%s keys=%j",
-        req.originalUrl,
-        req.headers["content-type"],
-        Object.keys(req.body || {})
-      );
-      console.error("[DIAG recover] body=%j errs=%j", req.body, JSON.stringify(errors.array()));
-    }
     const firstError = errors.array()[0];
     const message = firstError.msg || "Validation failed";
     return next(new ErrorHandler(message, 400));

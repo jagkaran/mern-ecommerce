@@ -41,7 +41,9 @@ async function computeOrderPricing(orderItems, coupon = null, prevalidatedItems 
 
   if (!prevalidatedItems) {
     for (const item of orderItems) {
-      const product = await Product.findById(item.product).select("name price stock").lean();
+      // `images` is needed so callers (fulfill, checkout) can build a
+      // non-empty orderItems[].image (required by Order schema).
+      const product = await Product.findById(item.product).select("name price stock images").lean();
 
       if (!product) {
         throw new ErrorHandler(`Product not found: ${item.product}`, 404);
