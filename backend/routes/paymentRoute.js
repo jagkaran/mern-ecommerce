@@ -9,7 +9,7 @@ const {
 const router = express.Router();
 
 const { optionalAuth } = require("../middleware/auth");
-const { validatePayment } = require("../middleware/validation");
+const { validatePayment, validateRecoverPayment } = require("../middleware/validation");
 
 // Stripe webhook — raw body parser is mounted at app-level in app.js BEFORE
 // the global express.json() so req.body is still a Buffer when
@@ -22,7 +22,7 @@ router.route("/payment/webhook").post(stripeWebhook);
 // /payment/recover — customer returns after a successful Stripe payment that
 // never became an Order (webhook recorded an UnfulfilledPayment). Requires
 // shipping info; verifies payment on Stripe, creates order, deducts stock.
-router.route("/payment/recover").post(optionalAuth, validatePayment, recoverPayment);
+router.route("/payment/recover").post(optionalAuth, validateRecoverPayment, recoverPayment);
 
 // /payment/process supports both authenticated users and guest checkout, so
 // it uses optionalAuth. The server-side pricing logic is identical for

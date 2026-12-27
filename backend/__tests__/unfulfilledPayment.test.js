@@ -280,7 +280,8 @@ describe("POST /api/v1/payment/recover — recovery endpoint", () => {
       });
       expect(record).not.toBeNull();
       expect(record.amount).toBe(74000);
-      expect(record.cartItems.length).toBe(2);
+      expect(record.cartItems.length).toBe(1);
+      expect(record.cartItems[0].quantity).toBe(2);
       expect(record.fulfilledAt).toBeNull();
     } finally {
       process.env.STRIPE_WEBHOOK_SECRET = processEnvSecret;

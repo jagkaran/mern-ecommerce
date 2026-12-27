@@ -563,6 +563,28 @@ exports.validatePayment = [
 ];
 
 /**
+ * Payment recovery validation — used by POST /payment/recover. Body is
+ * { shippingInfo, paymentIntentId }, NOT orderItems (items come from the
+ * stored unfulfilled payment record). Reusing validatePayment here would
+ * 400 every recover request.
+ */
+exports.validateRecoverPayment = [
+  body("shippingInfo")
+    .notEmpty()
+    .withMessage("Shipping information is required")
+    .isObject()
+    .withMessage("Shipping information must be an object"),
+
+  body("paymentIntentId")
+    .notEmpty()
+    .withMessage("Payment intent ID is required")
+    .isString()
+    .withMessage("Payment intent ID must be a string"),
+
+  this.handleValidationErrors,
+];
+
+/**
  * Product ID parameter validation
  */
 exports.validateProductId = [
