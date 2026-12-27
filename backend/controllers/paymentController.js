@@ -195,6 +195,7 @@ exports.stripeWebhook = async (req, res) => {
  * Auth: optionalAuth — authenticated users attach user id; guests use shippingInfo.email
  */
 exports.recoverPayment = catchAsyncErrors(async (req, res, next) => {
+  console.error("[DIAG recoverPayment] url=%s body=%j keys=%j", req.originalUrl, req.body, Object.keys(req.body || {}));
   const { shippingInfo, paymentIntentId } = req.body;
 
   if (!shippingInfo || !paymentIntentId) {
