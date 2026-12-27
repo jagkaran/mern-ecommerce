@@ -145,10 +145,7 @@ exports.stripeWebhook = async (req, res) => {
           await unfulfilledPaymentService.recordSucceededPayment(paymentIntent);
         } catch (err) {
           logger.error(
-            "Failed to record unfulfilled payment " +
-              paymentIntent.id +
-              ": " +
-              err.message
+            "Failed to record unfulfilled payment " + paymentIntent.id + ": " + err.message
           );
         }
         return res.status(200).json({ received: true });
@@ -201,9 +198,7 @@ exports.recoverPayment = catchAsyncErrors(async (req, res, next) => {
   const { shippingInfo, paymentIntentId } = req.body;
 
   if (!shippingInfo || !paymentIntentId) {
-    return next(
-      new ErrorHandler("shippingInfo and paymentIntentId are required", 400)
-    );
+    return next(new ErrorHandler("shippingInfo and paymentIntentId are required", 400));
   }
 
   const result = await unfulfilledPaymentService.fulfill(paymentIntentId, {

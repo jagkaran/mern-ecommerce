@@ -36,9 +36,7 @@ async function recordSucceededPayment(paymentIntent) {
       cartItems = JSON.parse(raw);
     }
   } catch (_e) {
-    logger.warn(
-      `Failed to parse cartItems metadata for payment ${paymentIntent.id}`
-    );
+    logger.warn(`Failed to parse cartItems metadata for payment ${paymentIntent.id}`);
     cartItems = [];
   }
 
@@ -51,8 +49,7 @@ async function recordSucceededPayment(paymentIntent) {
     paymentIntent.charges.data[0] &&
     paymentIntent.charges.data[0].billing_details
   ) {
-    customerEmail =
-      paymentIntent.charges.data[0].billing_details.email || null;
+    customerEmail = paymentIntent.charges.data[0].billing_details.email || null;
   }
 
   return UnfulfilledPayment.create({

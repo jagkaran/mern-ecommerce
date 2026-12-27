@@ -60,16 +60,12 @@ describe("unfulfilledPaymentService", () => {
       currency: "usd",
       receipt_email: "recovery@example.com",
       metadata: {
-        cartItems: JSON.stringify([
-          { product: testProduct._id.toString(), quantity: 1 },
-        ]),
+        cartItems: JSON.stringify([{ product: testProduct._id.toString(), quantity: 1 }]),
       },
       charges: { data: [{ billing_details: { email: "recovery@example.com" } }] },
     };
 
-    const record = await unfulfilledPaymentService.recordSucceededPayment(
-      paymentIntent
-    );
+    const record = await unfulfilledPaymentService.recordSucceededPayment(paymentIntent);
     expect(record.paymentIntentId).toBe("pi_record_test");
     expect(record.amount).toBe(74000);
     expect(record.customerEmail).toBe("recovery@example.com");
@@ -87,12 +83,10 @@ describe("unfulfilledPaymentService", () => {
       charges: { data: [] },
     };
 
-    const record2 = await unfulfilledPaymentService.recordSucceededPayment(
-      paymentIntent
-    );
+    const record2 = await unfulfilledPaymentService.recordSucceededPayment(paymentIntent);
     expect(record2._id.toString()).toBe(
-      await UnfulfilledPayment.findOne({ paymentIntentId: "pi_record_test" }).then(
-        (r) => r._id.toString()
+      await UnfulfilledPayment.findOne({ paymentIntentId: "pi_record_test" }).then((r) =>
+        r._id.toString()
       )
     );
   });
@@ -106,9 +100,7 @@ describe("unfulfilledPaymentService", () => {
       charges: { data: [] },
     };
 
-    const record = await unfulfilledPaymentService.recordSucceededPayment(
-      paymentIntent
-    );
+    const record = await unfulfilledPaymentService.recordSucceededPayment(paymentIntent);
     expect(record.cartItems).toEqual([]);
     expect(record.customerEmail).toBeNull();
   });
@@ -129,7 +121,16 @@ describe("POST /api/v1/payment/recover — recovery endpoint", () => {
     const res = await request(app)
       .post(recoverUrl)
       .set("Cookie", userCookie)
-      .send({ shippingInfo: { address: "1 Main St", city: "C", state: "S", country: "US", zip: "12345", phone: "555" } });
+      .send({
+        shippingInfo: {
+          address: "1 Main St",
+          city: "C",
+          state: "S",
+          country: "US",
+          zip: "12345",
+          phone: "555",
+        },
+      });
     expect(res.status).toBe(400);
   });
 
@@ -159,9 +160,7 @@ describe("POST /api/v1/payment/recover — recovery endpoint", () => {
       currency: "usd",
       receipt_email: `recovery_${ts}@example.com`,
       metadata: {
-        cartItems: JSON.stringify([
-          { product: testProduct._id.toString(), quantity: 1 },
-        ]),
+        cartItems: JSON.stringify([{ product: testProduct._id.toString(), quantity: 1 }]),
       },
       charges: { data: [{ billing_details: { email: `recovery_${ts}@example.com` } }] },
     };
@@ -207,7 +206,9 @@ describe("POST /api/v1/payment/recover — recovery endpoint", () => {
       amount: 5000,
       currency: "usd",
       receipt_email: `recovery_${ts}@example.com`,
-      metadata: { cartItems: JSON.stringify([{ product: testProduct._id.toString(), quantity: 1 }]) },
+      metadata: {
+        cartItems: JSON.stringify([{ product: testProduct._id.toString(), quantity: 1 }]),
+      },
       charges: { data: [{ billing_details: { email: `recovery_${ts}@example.com` } }] },
     };
     await unfulfilledPaymentService.recordSucceededPayment(paymentIntent);
@@ -261,9 +262,7 @@ describe("POST /api/v1/payment/recover — recovery endpoint", () => {
                 currency: "usd",
                 receipt_email: `recovery_${ts}@example.com`,
                 metadata: {
-                  cartItems: JSON.stringify([
-                    { product: testProduct._id.toString(), quantity: 2 },
-                  ]),
+                  cartItems: JSON.stringify([{ product: testProduct._id.toString(), quantity: 2 }]),
                 },
                 charges: {
                   data: [{ billing_details: { email: `recovery_${ts}@example.com` } }],
