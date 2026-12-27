@@ -4,6 +4,7 @@ const Order = require("../models/orderModel");
 const logger = require("../utils/logger");
 const paymentService = require("../services/paymentService");
 const checkoutService = require("../services/checkoutService");
+const unfulfilledPaymentService = require("../services/unfulfilledPaymentService");
 
 // Fail fast in production if STRIPE_WEBHOOK_SECRET is not set. Without it the
 // webhook returns 500 on every Stripe call, Stripe retries until it gives up,
@@ -63,7 +64,12 @@ exports.processPayment = catchAsyncErrors(async (req, res, next) => {
   );
 
   const myPayment = await paymentService.createPaymentIntent(amountInCents, {
-    metadata: { company: "Mern Ecommerce" },
+    metadata: {
+      company: "Mern Ecommerce",
+      cartItems: JSON.stringify(
+        req.body.orderItems.map((i) => ({ product: i.product, quantity: i.quantity }))
+      ),
+    },
   });
 
   res.status(200).json({
@@ -131,7 +137,20 @@ exports.stripeWebhook = async (req, res) => {
       }
 
       if (!order) {
-        logger.warn(`No order found for payment intent ${paymentIntent.id}`);
+        // No order exists yet — payment succeeded but /order/new was never
+        // called (customer closed browser between confirmCardPayment and
+        // placing the order). Record an unfulfilled payment so the customer
+        // can recover via POST /payment/recover instead of losing their money.
+        try {
+          await unfulfilledPaymentService.recordSucceededPayment(paymentIntent);
+        } catch (err) {
+          logger.error(
+            "Failed to record unfulfilled payment " +
+              paymentIntent.id +
+              ": " +
+              err.message
+          );
+        }
         return res.status(200).json({ received: true });
       }
 
@@ -168,3 +187,35 @@ exports.stripeWebhook = async (req, res) => {
 
   res.status(200).json({ received: true });
 };
+
+/**
+ * Recover an unfulfilled payment: customer returns after a successful Stripe
+ * payment that never became an Order. Verifies payment on Stripe, computes
+ * pricing server-side, creates order with stock deduction in a transaction,
+ * marks the unfulfilled payment record as fulfilled.
+ *
+ * Body: { shippingInfo: { address, city, state, country, zip, phone }, paymentIntentId: string }
+ * Auth: optionalAuth — authenticated users attach user id; guests use shippingInfo.email
+ */
+exports.recoverPayment = catchAsyncErrors(async (req, res, next) => {
+  const { shippingInfo, paymentIntentId } = req.body;
+
+  if (!shippingInfo || !paymentIntentId) {
+    return next(
+      new ErrorHandler("shippingInfo and paymentIntentId are required", 400)
+    );
+  }
+
+  const result = await unfulfilledPaymentService.fulfill(paymentIntentId, {
+    shippingInfo,
+    userId: req.user ? req.user._id : null,
+    guestEmail: req.user ? undefined : shippingInfo.email,
+  });
+
+  const orderDoc = result.order;
+  res.status(201).json({
+    success: true,
+    order: orderDoc,
+    recovered: true,
+  });
+});

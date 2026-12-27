@@ -3,6 +3,7 @@ const {
   processPayment,
   sendStripeApiKey,
   stripeWebhook,
+  recoverPayment,
 } = require("../controllers/paymentController");
 
 const router = express.Router();
@@ -17,6 +18,11 @@ const { validatePayment } = require("../middleware/validation");
 // Stripe calls it directly. Security is HMAC-SHA256 signature verification
 // inside the stripeWebhook controller.
 router.route("/payment/webhook").post(stripeWebhook);
+
+// /payment/recover — customer returns after a successful Stripe payment that
+// never became an Order (webhook recorded an UnfulfilledPayment). Requires
+// shipping info; verifies payment on Stripe, creates order, deducts stock.
+router.route("/payment/recover").post(optionalAuth, validatePayment, recoverPayment);
 
 // /payment/process supports both authenticated users and guest checkout, so
 // it uses optionalAuth. The server-side pricing logic is identical for
