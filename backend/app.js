@@ -10,7 +10,6 @@ const helmet = require("helmet");
 const cors = require("cors");
 const rateLimit = require("express-rate-limit");
 const mongoSanitize = require("./middleware/mongoSanitize"); // ponytail: local in-place replacement for express-mongo-sanitize@2.2.0, which reassigns req.query (illegal in Express 5)
-const { xss } = require("express-xss-sanitizer");
 const compression = require("compression");
 
 // Per-user rate limiters (applied after isAuthenticatedUser resolves req.user)
@@ -215,7 +214,6 @@ app.use(
 
 // Data sanitisation
 app.use(mongoSanitize);
-app.use(xss()); // express-xss-sanitizer
 
 // ─── CSRF protection (double-submit cookie, webhook excluded) ─────────────────
 // Must come AFTER cookieParser (needs req.cookies) and BEFORE route mounts.
