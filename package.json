@@ -100,7 +100,7 @@
   "license": "ISC",
   "overrides": {
     "brace-expansion": "^5.0.9",
-    "glob": "^14.0.6",
+    "glob": "^15.0.20",
     "minimatch": "^11.0.8",
     "sanitize-html": "^2.18.2",
     "test-exclude": "^8.0.0",
